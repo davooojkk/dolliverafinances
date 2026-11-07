@@ -96,9 +96,33 @@ export function renderCotizaciones(cotizacionesActuales) {
     cotizacionSection.replaceChildren(cotizacionPesos, cotizacionReales, cotizacionFecha);
 }
 
+/**
+ * 
+ *  Encargado de renderizar la suma de los gastos totales
+*   o mostrar que las cotizaciones no están disponibles.
+
+ *  
+ *  @param {number||null} resultado - Representa la suma de todos los gastos
+ *                                    en el periodo seleccionadoo simplemente 
+ *                                    null, indicando el error al consultar 
+ *                                    las cotizaciones.
+ * 
+ *  @returns {void}  No devuelve valor. Solo actualiza DOM.
+ * 
+ */
 export function renderTotalGastos(resultado) {
     const totalHTML = document.querySelector('#total-gastos-usd');
+
+    if(resultado === null) { 
+        resultado = 'Cotizaciones no disponibles' 
+    } else if(typeof resultado === 'number') {
+        resultado = `$${resultado.toFixed(1)} USD`;
+    }
+
+
     totalHTML.innerText = `${resultado}`
+
+   
 }
 
     let grafico = null;

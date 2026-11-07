@@ -81,18 +81,51 @@ export function prepararDatosGrafico(gastos, cotizaciones) {
     return porcentajesCategorias;
 };
 
-
-// aquí tenemos la función que se encarga de calcular hace cuanto tiempo se hicieron los gastos
-// para poder mostrar el dashboard de suma de gastos en los último x meses, usamos esto
+/**
+ * 
+ *  Lo que hace esta función es recibir un periodo de tiempo especificado por el usuario
+ *  y todos los gastos que el usuario ha ingresado. La función filtra los gastos que se
+ *  ubiquen en el periodo determinado y devuelve la suma de todos los montos de esos gastos
+ *  en dolares (USD).
+ * 
+ * @param {number} periodo - representa el periodo de tiempo seleccionado por el usuario en meses.
+ * @param {Object[]} gastos - representa todos los gastos en el array de gastos.
+ * @returns {number|null} - representa el total de gastos en el periodo de tiempo seleccionado.
+ *                           También puede devolver null en el caso de que las cotizaciones no
+ *                           se disponibilizan correctamente. 
+ */
 export function calcularGastosPeriodo(periodo, gastos) {
-    const today = new Date(); // seleccionamos la fecha de hoy pa
-    const fechaLimite = today.setMonth(today.getMonth() - periodo); // restamos tres meses al mes actual, para usar esta fecha como referencia de corte
+    const today = new Date();
 
-    const gastosPeriodo = gastos.filter((gasto) => { return new Date(gasto.fecha) >= fechaLimite })
+    // Mes al que queremos retroceder
+    const mesDestino = today.getMonth() - periodo;
+
+    // Cantidad de días del mes de destino
+    const diasMesDestino = new Date(
+        today.getFullYear(),
+        mesDestino + 1,
+        0
+    ).getDate();
+
+    // Elegimos un día que exista en ese mes
+    const diaDestino = Math.min(today.getDate(), diasMesDestino);
+
+    // Construimos la fecha límite
+    const fechaLimite = new Date(
+        today.getFullYear(),
+        mesDestino,
+        diaDestino
+    );
     
-    const total = calcularTotalUSD(gastosPeriodo, obtenerCotizaciones());
+    // restamos tres meses al mes actual, para usar esta fecha como referencia de corte
 
-    return total.toFixed(1);
+    const gastosPeriodo = gastos.filter((gasto) => { return new Date(`${gasto.fecha}T00:00:00`) >= fechaLimite })
+    
+    const cotizaciones = obtenerCotizaciones();
+
+    if(!(cotizaciones)) { return null; }
+    const total = calcularTotalUSD(gastosPeriodo, cotizaciones);
+    return total;
 }
 
 export function calcularTotalesGrafico(periodo, gastos, convertirUSD) {
