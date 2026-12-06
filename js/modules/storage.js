@@ -1,7 +1,18 @@
+/**
+ * Guarda la lista de gastos en localStorage.
+ * @param {Object[]} gastos - Gastos a persistir.
+ * @returns {void}
+ * Objetivo: conservar los datos entre recargas.
+ */
 export function guardarGastos(gastos) {
     localStorage.setItem("gastos", JSON.stringify(gastos)); // aprendi que stringfy convierte js en string.
 }
 
+/**
+ * Lee y deserializa los gastos guardados en localStorage.
+ * @returns {Object[]} Gastos guardados o [] si no hay datos o el JSON es inválido.
+ * Objetivo: recuperar el estado persistido de forma segura.
+ */
 export function importarGastos() {
      try {
         return JSON.parse(localStorage.getItem("gastos")) ?? []; 

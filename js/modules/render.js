@@ -3,6 +3,12 @@ import { ordenarGastos } from "./gastos/gastos.js";
 const bloqueGastos = document.querySelector(".gastos-list");
 
 
+/**
+ * Pinta la lista completa de gastos en el DOM.
+ * @param {Object[]} gastos - Gastos a mostrar.
+ * @returns {void}
+ * Objetivo: reflejar el estado actual de los gastos en la vista.
+ */
 export function renderGastos(gastos) {
   bloqueGastos.innerHTML = "";
   const gastosOrdenados = ordenarGastos(gastos);
@@ -16,6 +22,12 @@ export function renderGastos(gastos) {
   // a tan solo un eventListener que tendrá la propia lista y luego finalmente con event.target seleccionaremos el objetivo del evento!
 }
 
+/**
+ * Crea el nodo DOM de una tarjeta de gasto.
+ * @param {Object} gasto - Gasto con descripción, categoría, moneda, monto, fecha e id.
+ * @returns {HTMLElement} Tarjeta lista para insertar en el DOM.
+ * Objetivo: encapsular la creación visual de cada gasto.
+ */
 function crearTarjeta(gasto) { // ahora separamos las
   const tarjeta = document.createElement("div");
   const descripcion = document.createElement("p");
@@ -40,34 +52,3 @@ function crearTarjeta(gasto) { // ahora separamos las
 
   return tarjeta;
 }
-
-/**
- * Aquí renderizamos los objetos de la lista para que todos los gastos aparezcan en la home.
- *
- * Fue interesante aprender cosas como el método toSorted() que me permitió ordenar
- * los valores del array para mostrar todo en fechas ordenadas.
- *
- * Mi entendimiento:
- *
- * Lo que hace toSorted es comparar a & b para luego decidir qué hacer con el orden.
- * La función hace una resta entre los dos términos, si el resultado es negativo,
- * el primer término pasa a ocupar el primer lugar y el segundo el segundo.
- * Si da positivo, el segundo término invierte su lugar con el primero.
- * Si da cero, se mantiene el orden.
- *
- * Explicación formal IA:
- *
- * @param {number} a - Primer elemento comparado.
- * @param {number} b - Segundo elemento comparado.
- * @returns {number}
- *   - < 0  → `a` se coloca antes que `b` (orden: [a, b])
- *   - > 0  → `b` se coloca antes que `a` (orden: [b, a])
- *   - === 0 → No cambia el orden relativo
- */
-function compare(a, b) {
-  return a - b; // ascendente
-}
-
-// Uso:
-[40, 10, 100, 5].toSorted((a, b) => a - b); // [5, 10, 40, 100]
-[40, 10, 100, 5].toSorted((a, b) => b - a); // [100, 40, 10, 5]   
