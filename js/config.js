@@ -84,3 +84,12 @@ export const REGLA_INVERSION_DEFAULT = { tipo: 'porcentaje', valor: 20 };
 
 /** Base de las cotizaciones de la API (1 USD = X). */
 export const MONEDA_TASAS = 'USD';
+
+/** Endpoint público de cotizaciones (sin API key). */
+export const API_COTIZACIONES_URL = 'https://api.exchangerate.fun/latest?base=USD';
+
+/** Frecuencia de refresco automático de cotizaciones: 5 minutos. */
+export const INTERVALO_COTIZACIONES_MS = 5 * 60 * 1000;
+
+/** Color por defecto al crear una categoría nueva. */
+export const COLOR_CATEGORIA_DEFAULT = '#94a3b8';

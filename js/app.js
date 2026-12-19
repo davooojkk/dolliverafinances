@@ -3,23 +3,43 @@
  * Flujo: acción → (cálculos + storage) → estado → notifica → render.
  */
 
-import { MONEDA_TASAS, TIPOS_REGLA_INVERSION, VISTAS, VISTA_INICIAL } from './config.js';
+import {
+  COLOR_CATEGORIA_DEFAULT,
+  INTERVALO_COTIZACIONES_MS,
+  MONEDA_TASAS,
+  MONEDAS_CURADAS,
+  TEMAS,
+  TIPOS_REGLA_INVERSION,
+  VISTAS,
+  VISTA_INICIAL,
+} from './config.js';
 import {
   filasPresupuesto,
   totalDiferencia,
   totalGastado,
   totalPresupuesto,
 } from './calculos/agregados.js';
+import { resumenGastosFijos, resumenPendientes } from './calculos/fijos.js';
 import {
   ORDENES_GASTOS,
   filtrarGastos,
   ordenarGastos,
   totalGastosEnBase,
 } from './calculos/gastos.js';
+import { convertir } from './calculos/moneda.js';
 import { indicadoresMes, montoEnBase } from './calculos/totales.js';
-import { cargarEstado, guardarEstado } from './storage/almacen.js';
-import { crearMes } from './storage/esquema.js';
-import { claveMesDeFecha, esClaveMesValida, esFechaValida, mesActual } from './util/fechas.js';
+import { borrarEstado, cargarEstado, guardarEstado } from './storage/almacen.js';
+import { obtenerCotizacionesUSD } from './storage/cotizaciones.js';
+import { crearEstadoInicial, crearMes } from './storage/esquema.js';
+import { generarBackupJson, generarCsvGastos } from './storage/exportar.js';
+import { descargarArchivo } from './util/descargas.js';
+import {
+  claveMesDeFecha,
+  esClaveMesValida,
+  esFechaValida,
+  hoyIso,
+  mesActual,
+} from './util/fechas.js';
 import { crearId } from './util/id.js';
 import {
   centavosDesdeTexto,
@@ -37,11 +57,24 @@ const FILTROS_GASTOS_INICIALES = {
   orden: 'fecha-desc',
 };
 
+const SIN_CONFIRMACIONES = {
+  confirmarBorrado: null,
+  confirmarBorradoIngreso: null,
+  confirmarBorradoFijo: null,
+  confirmarBorradoCategoria: null,
+  confirmarBorradoPlantilla: null,
+};
+
+const PATRON_COLOR = /^#[0-9a-f]{6}$/i;
+
 /** @type {object|null} */
 let estado = null;
 const suscriptores = new Set();
 let secuenciaAvisos = 0;
 let temporizadorAviso = null;
+let temporizadorCotizaciones = null;
+let intervaloCotizaciones = null;
+let falloApiAvisado = false;
 /** @type {{ clave: string, coleccion: string, item: object, indice: number, etiqueta: string }|null} */
 let ultimoBorrado = null;
 
@@ -75,6 +108,12 @@ function construirDerivado(datos, ui) {
   const recurrentes = conMontoBase(mes?.ingresosRecurrentes ?? []);
   const extras = conMontoBase(mes?.ingresosExtra ?? []);
 
+  const categoriasConMovimientos = ajustes.categorias
+    .filter((categoria) => Object.values(meses).some((guardado) => (
+      (guardado?.gastos ?? []).some((gasto) => gasto.categoriaId === categoria.id)
+    )))
+    .map((categoria) => categoria.id);
+
   return {
     mes: {
       existe: Boolean(mes),
@@ -99,6 +138,16 @@ function construirDerivado(datos, ui) {
       totalRecurrente: indicadores.ingresosRecurrentes,
       totalExtra: indicadores.ingresosExtra,
       total: indicadores.ingresos,
+    },
+    fijos: {
+      existe: Boolean(mes),
+      gastos: mes?.gastosFijos ?? [],
+      pendientes: mes?.pagosPendientes ?? [],
+      resumen: resumenGastosFijos(mes),
+      resumenPendientes: resumenPendientes(mes),
+    },
+    ajustes: {
+      categoriasConMovimientos,
     },
   };
 }
@@ -138,9 +187,9 @@ export function iniciarApp() {
       mes: mesActual(),
       aviso: null,
       modal: null,
-      confirmarBorrado: null,
-      confirmarBorradoIngreso: null,
+      ...SIN_CONFIRMACIONES,
       filtrosGastos: { ...FILTROS_GASTOS_INICIALES },
+      cotizaciones: { cargando: false, error: null },
     },
   };
 
@@ -237,8 +286,7 @@ export function cambiarVista(vista) {
       ...estado.ui,
       vista,
       modal: null,
-      confirmarBorrado: null,
-      confirmarBorradoIngreso: null,
+      ...SIN_CONFIRMACIONES,
     },
   };
   notificar();
@@ -254,8 +302,7 @@ export function cambiarMes(clave) {
       ...estado.ui,
       mes: clave,
       modal: null,
-      confirmarBorrado: null,
-      confirmarBorradoIngreso: null,
+      ...SIN_CONFIRMACIONES,
     },
   };
   notificar();
@@ -294,8 +341,7 @@ export function abrirModalGasto({ modo = 'crear', id = null } = {}) {
       ui: {
         ...estado.ui,
         modal: { tipo: 'gasto', modo: 'editar', id, errores: {} },
-        confirmarBorrado: null,
-        confirmarBorradoIngreso: null,
+        ...SIN_CONFIRMACIONES,
       },
     };
   } else {
@@ -304,8 +350,7 @@ export function abrirModalGasto({ modo = 'crear', id = null } = {}) {
       ui: {
         ...estado.ui,
         modal: { tipo: 'gasto', modo: 'crear', id: null, errores: {} },
-        confirmarBorrado: null,
-        confirmarBorradoIngreso: null,
+        ...SIN_CONFIRMACIONES,
       },
     };
   }
@@ -407,6 +452,14 @@ function validarGasto(campos, ajustes, existente) {
   };
 }
 
+/** Mes existente más cercano anterior a la clave, para arrastrar pendientes. */
+function mesAnteriorDisponible(datos, clave) {
+  const anteriores = Object.keys(datos.meses)
+    .filter((guardada) => esClaveMesValida(guardada) && guardada < clave)
+    .sort();
+  return anteriores.length > 0 ? datos.meses[anteriores[anteriores.length - 1]] : null;
+}
+
 /** Crea un mes vacío a partir de las plantillas si todavía no existe. */
 function conMesCreado(datos, clave) {
   if (datos.meses[clave]) return datos;
@@ -415,7 +468,7 @@ function conMesCreado(datos, clave) {
     ...datos,
     meses: {
       ...datos.meses,
-      [clave]: crearMes(clave, datos.ajustes),
+      [clave]: crearMes(clave, datos.ajustes, mesAnteriorDisponible(datos, clave)),
     },
   };
 }
@@ -506,8 +559,7 @@ export function guardarGasto(campos) {
   const guardado = reemplazarDatos(siguientes, {
     mes: claveDestino,
     modal: null,
-    confirmarBorrado: null,
-    confirmarBorradoIngreso: null,
+    ...SIN_CONFIRMACIONES,
   });
   if (!guardado) return false;
 
@@ -700,8 +752,7 @@ export function abrirModalIngreso({ modo = 'crear', clase = 'extra', id = null }
       ui: {
         ...estado.ui,
         modal: { tipo: 'ingreso', clase: tipoClase, modo: 'editar', id, errores: {} },
-        confirmarBorrado: null,
-        confirmarBorradoIngreso: null,
+        ...SIN_CONFIRMACIONES,
       },
     };
   } else {
@@ -710,8 +761,7 @@ export function abrirModalIngreso({ modo = 'crear', clase = 'extra', id = null }
       ui: {
         ...estado.ui,
         modal: { tipo: 'ingreso', clase: tipoClase, modo: 'crear', id: null, errores: {} },
-        confirmarBorrado: null,
-        confirmarBorradoIngreso: null,
+        ...SIN_CONFIRMACIONES,
       },
     };
   }
@@ -835,8 +885,7 @@ export function guardarIngreso(campos) {
   const guardado = reemplazarDatos(siguientes, {
     mes: claveDestino,
     modal: null,
-    confirmarBorrado: null,
-    confirmarBorradoIngreso: null,
+    ...SIN_CONFIRMACIONES,
   });
   if (!guardado) return false;
 
@@ -1073,4 +1122,1174 @@ export function actualizarInvertidoMes(valorTexto) {
       },
     },
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Gastos fijos del mes y pendientes de meses anteriores              */
+/* ------------------------------------------------------------------ */
+
+function validarFijo(campos) {
+  const errores = {};
+  const nombre = String(campos?.nombre ?? '').trim().replace(/\s+/g, ' ');
+  if (!nombre) errores.nombre = 'Escribí un nombre.';
+  else if (nombre.length > 120) errores.nombre = 'El nombre admite hasta 120 caracteres.';
+
+  const monto = centavosDesdeTexto(campos?.monto);
+  if (!Number.isFinite(monto) || monto < 0) {
+    errores.monto = 'Ingresá un monto mayor o igual a cero (hasta dos decimales).';
+  }
+
+  return { errores, datosFijo: { nombre, monto } };
+}
+
+/** Abre el modal de gasto fijo del mes en modo creación o edición. */
+export function abrirModalFijo({ modo = 'crear', id = null } = {}) {
+  if (!estado) return;
+
+  if (modo === 'editar') {
+    const fijo = estado.datos.meses[estado.ui.mes]?.gastosFijos?.find((item) => item.id === id);
+    if (!fijo) {
+      avisar('El gasto fijo ya no existe.', 'error');
+      return;
+    }
+    estado = {
+      ...estado,
+      ui: {
+        ...estado.ui,
+        modal: { tipo: 'fijo', modo: 'editar', id, errores: {} },
+        ...SIN_CONFIRMACIONES,
+      },
+    };
+  } else {
+    estado = {
+      ...estado,
+      ui: {
+        ...estado.ui,
+        modal: { tipo: 'fijo', modo: 'crear', id: null, errores: {} },
+        ...SIN_CONFIRMACIONES,
+      },
+    };
+  }
+
+  notificar();
+}
+
+/** Cierra el modal de gasto fijo sin guardar. */
+export function cerrarModalFijo() {
+  if (!estado?.ui.modal || estado.ui.modal.tipo !== 'fijo') return;
+
+  estado = { ...estado, ui: { ...estado.ui, modal: null } };
+  notificar();
+}
+
+/**
+ * Guarda el modal de gasto fijo abierto (alta o edición).
+ * @param {{ nombre: string, monto: string }} campos
+ * @returns {boolean}
+ */
+export function guardarFijo(campos) {
+  if (!estado?.ui.modal || estado.ui.modal.tipo !== 'fijo') return false;
+
+  const modal = estado.ui.modal;
+  const { datos } = estado;
+  const clave = estado.ui.mes;
+  const existente = modal.modo === 'editar'
+    ? datos.meses[clave]?.gastosFijos?.find((item) => item.id === modal.id) ?? null
+    : null;
+
+  if (modal.modo === 'editar' && !existente) {
+    avisar('El gasto fijo ya no existe.', 'error');
+    return false;
+  }
+
+  const { errores, datosFijo } = validarFijo(campos);
+  if (Object.keys(errores).length > 0) {
+    estado = { ...estado, ui: { ...estado.ui, modal: { ...modal, errores } } };
+    notificar();
+    return false;
+  }
+
+  let siguientes;
+  if (modal.modo === 'crear') {
+    const conMes = conMesCreado(datos, clave);
+    const mes = conMes.meses[clave];
+    const nuevo = { id: crearId(), ...datosFijo, pagado: false, fechaPago: null };
+    siguientes = {
+      ...conMes,
+      meses: {
+        ...conMes.meses,
+        [clave]: { ...mes, gastosFijos: [...(mes.gastosFijos ?? []), nuevo] },
+      },
+    };
+  } else {
+    const mes = datos.meses[clave];
+    const actualizado = { ...existente, ...datosFijo };
+    siguientes = {
+      ...datos,
+      meses: {
+        ...datos.meses,
+        [clave]: {
+          ...mes,
+          gastosFijos: (mes.gastosFijos ?? []).map((item) => (
+            item.id === actualizado.id ? actualizado : item
+          )),
+        },
+      },
+    };
+  }
+
+  const guardado = reemplazarDatos(siguientes, { modal: null, ...SIN_CONFIRMACIONES });
+  if (!guardado) return false;
+
+  avisar(modal.modo === 'crear' ? 'Gasto fijo agregado.' : 'Gasto fijo actualizado.', 'exito');
+  return true;
+}
+
+/** Pide confirmación integrada para eliminar un gasto fijo del mes activo. */
+export function pedirConfirmarBorradoFijo(id) {
+  if (!estado) return;
+
+  const existe = estado.datos.meses[estado.ui.mes]?.gastosFijos?.some((fijo) => fijo.id === id);
+  if (!existe) return;
+
+  estado = { ...estado, ui: { ...estado.ui, confirmarBorradoFijo: id } };
+  notificar();
+}
+
+/** Cancela la confirmación de borrado de un gasto fijo. */
+export function cancelarConfirmarBorradoFijo() {
+  if (!estado?.ui.confirmarBorradoFijo) return;
+
+  estado = { ...estado, ui: { ...estado.ui, confirmarBorradoFijo: null } };
+  notificar();
+}
+
+/**
+ * Elimina el gasto fijo confirmado y guarda una copia para deshacer.
+ * @returns {boolean}
+ */
+export function confirmarEliminarFijo(id) {
+  if (!estado) return false;
+
+  const clave = estado.ui.mes;
+  const mes = estado.datos.meses[clave];
+  const lista = mes?.gastosFijos ?? [];
+  const indice = lista.findIndex((fijo) => fijo.id === id);
+
+  if (indice < 0) {
+    avisar('El gasto fijo ya no existe.', 'error');
+    return false;
+  }
+
+  const fijo = lista[indice];
+  const siguientes = {
+    ...estado.datos,
+    meses: {
+      ...estado.datos.meses,
+      [clave]: { ...mes, gastosFijos: lista.filter((item) => item.id !== id) },
+    },
+  };
+
+  if (!reemplazarDatos(siguientes, { confirmarBorradoFijo: null })) return false;
+
+  ultimoBorrado = { clave, coleccion: 'gastosFijos', item: fijo, indice, etiqueta: 'Gasto fijo' };
+  avisar(
+    'Gasto fijo eliminado.',
+    'info',
+    { etiqueta: 'Deshacer', accion: 'deshacer-eliminar-fijo' },
+    DURACION_AVISO_UNDO,
+  );
+  return true;
+}
+
+/** Marca como pagado o impago un gasto fijo del mes activo. */
+export function alternarPagoFijo(id) {
+  if (!estado) return false;
+
+  const clave = estado.ui.mes;
+  const mes = estado.datos.meses[clave];
+  const fijo = mes?.gastosFijos?.find((item) => item.id === id);
+  if (!fijo) return false;
+
+  const pagado = !fijo.pagado;
+  const actualizado = {
+    ...fijo,
+    pagado,
+    fechaPago: pagado ? (fijo.fechaPago ?? hoyIso()) : null,
+  };
+
+  return reemplazarDatos({
+    ...estado.datos,
+    meses: {
+      ...estado.datos.meses,
+      [clave]: {
+        ...mes,
+        gastosFijos: mes.gastosFijos.map((item) => (item.id === id ? actualizado : item)),
+      },
+    },
+  });
+}
+
+/** Actualiza la fecha de pago de un gasto fijo ya pagado. */
+export function actualizarFechaPagoFijo(id, fechaTexto) {
+  if (!estado) return false;
+
+  const clave = estado.ui.mes;
+  const mes = estado.datos.meses[clave];
+  const fijo = mes?.gastosFijos?.find((item) => item.id === id);
+  if (!fijo || !fijo.pagado) return false;
+
+  const fecha = String(fechaTexto ?? '').trim();
+  if (!esFechaValida(fecha)) {
+    avisar('Elegí una fecha de pago válida.', 'error');
+    return false;
+  }
+  if (fijo.fechaPago === fecha) return false;
+
+  return reemplazarDatos({
+    ...estado.datos,
+    meses: {
+      ...estado.datos.meses,
+      [clave]: {
+        ...mes,
+        gastosFijos: mes.gastosFijos.map((item) => (item.id === id ? { ...item, fechaPago: fecha } : item)),
+      },
+    },
+  });
+}
+
+/** Marca como pagado o impago un pendiente de meses anteriores. */
+export function alternarPagoPendiente(id) {
+  if (!estado) return false;
+
+  const clave = estado.ui.mes;
+  const mes = estado.datos.meses[clave];
+  const pendiente = mes?.pagosPendientes?.find((item) => item.id === id);
+  if (!pendiente) return false;
+
+  const fechaPago = pendiente.fechaPago ? null : hoyIso();
+
+  return reemplazarDatos({
+    ...estado.datos,
+    meses: {
+      ...estado.datos.meses,
+      [clave]: {
+        ...mes,
+        pagosPendientes: mes.pagosPendientes.map((item) => (
+          item.id === id ? { ...item, fechaPago } : item
+        )),
+      },
+    },
+  });
+}
+
+/** Actualiza la fecha de pago de un pendiente ya pagado. */
+export function actualizarFechaPagoPendiente(id, fechaTexto) {
+  if (!estado) return false;
+
+  const clave = estado.ui.mes;
+  const mes = estado.datos.meses[clave];
+  const pendiente = mes?.pagosPendientes?.find((item) => item.id === id);
+  if (!pendiente || !pendiente.fechaPago) return false;
+
+  const fecha = String(fechaTexto ?? '').trim();
+  if (!esFechaValida(fecha)) {
+    avisar('Elegí una fecha de pago válida.', 'error');
+    return false;
+  }
+  if (pendiente.fechaPago === fecha) return false;
+
+  return reemplazarDatos({
+    ...estado.datos,
+    meses: {
+      ...estado.datos.meses,
+      [clave]: {
+        ...mes,
+        pagosPendientes: mes.pagosPendientes.map((item) => (
+          item.id === id ? { ...item, fechaPago: fecha } : item
+        )),
+      },
+    },
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Ajustes: tema, moneda base y monedas                               */
+/* ------------------------------------------------------------------ */
+
+/** Cambia el tema de la interfaz y lo persiste. */
+export function cambiarTema(tema) {
+  if (!estado || !TEMAS.includes(tema)) return false;
+  if (estado.datos.ajustes.tema === tema) return false;
+
+  return actualizarDatos((datos) => ({
+    ...datos,
+    ajustes: { ...datos.ajustes, tema },
+  }));
+}
+
+function convertirReglaBase(regla, convertirMonto) {
+  if (!regla || regla.tipo !== 'fijo') return regla;
+  return { ...regla, valor: convertirMonto(regla.valor) };
+}
+
+/**
+ * Convierte los importes guardados en la moneda base (fijos, pendientes,
+ * presupuestos, invertido y reglas fijas) al cambiar de moneda base.
+ */
+function convertirImportesBase(datos, monedaVieja, monedaNueva) {
+  const tasas = datos.ajustes.tasas.rates;
+  const convertirMonto = (valor) => convertir(valor, monedaVieja, monedaNueva, tasas);
+
+  const meses = {};
+  for (const [clave, mes] of Object.entries(datos.meses)) {
+    meses[clave] = {
+      ...mes,
+      gastosFijos: (mes.gastosFijos ?? []).map((fijo) => ({
+        ...fijo,
+        monto: convertirMonto(fijo.monto),
+      })),
+      pagosPendientes: (mes.pagosPendientes ?? []).map((pendiente) => ({
+        ...pendiente,
+        monto: convertirMonto(pendiente.monto),
+      })),
+      presupuestos: Object.fromEntries(
+        Object.entries(mes.presupuestos ?? {}).map(([categoriaId, monto]) => [
+          categoriaId,
+          convertirMonto(monto),
+        ]),
+      ),
+      inversion: {
+        ...mes.inversion,
+        reglaOverride: convertirReglaBase(mes.inversion?.reglaOverride, convertirMonto),
+        invertido: convertirMonto(mes.inversion?.invertido ?? 0),
+      },
+    };
+  }
+
+  return {
+    ...datos,
+    ajustes: {
+      ...datos.ajustes,
+      monedaBase: monedaNueva,
+      monedas: datos.ajustes.monedas.map((moneda) => (
+        moneda.codigo === monedaNueva ? { ...moneda, activa: true } : moneda
+      )),
+      plantillaFijos: (datos.ajustes.plantillaFijos ?? []).map((plantilla) => ({
+        ...plantilla,
+        monto: convertirMonto(plantilla.monto),
+      })),
+      presupuestosBase: Object.fromEntries(
+        Object.entries(datos.ajustes.presupuestosBase ?? {}).map(([categoriaId, monto]) => [
+          categoriaId,
+          convertirMonto(monto),
+        ]),
+      ),
+      reglaInversion: convertirReglaBase(datos.ajustes.reglaInversion, convertirMonto),
+    },
+    meses,
+  };
+}
+
+/**
+ * Cambia la moneda base. Los movimientos se recalculan con sus tasas guardadas
+ * y los importes cargados en moneda base se convierten con las tasas vigentes.
+ */
+export function cambiarMonedaBase(codigo) {
+  if (!estado) return false;
+
+  const codigoLimpio = String(codigo ?? '').toUpperCase();
+  const { ajustes } = estado.datos;
+  const moneda = ajustes.monedas.find((item) => item.codigo === codigoLimpio);
+  if (!moneda) {
+    avisar('Elegí una moneda disponible.', 'error');
+    return false;
+  }
+  if (codigoLimpio === ajustes.monedaBase) return false;
+
+  const tasas = ajustes.tasas.rates;
+  const tasaVieja = tasas[ajustes.monedaBase];
+  const tasaNueva = tasas[codigoLimpio];
+  if (
+    !Number.isFinite(tasaVieja) || tasaVieja <= 0
+    || !Number.isFinite(tasaNueva) || tasaNueva <= 0
+  ) {
+    avisar('Faltan cotizaciones para cambiar la moneda base.', 'error');
+    return false;
+  }
+
+  const siguientes = convertirImportesBase(estado.datos, ajustes.monedaBase, codigoLimpio);
+  const guardado = reemplazarDatos(siguientes);
+  if (guardado) avisar(`Moneda base cambiada a ${codigoLimpio}.`, 'exito');
+  return guardado;
+}
+
+/** Activa o desactiva una moneda sin borrar historial. La base no se desactiva. */
+export function alternarMoneda(codigo) {
+  if (!estado) return false;
+
+  const codigoLimpio = String(codigo ?? '').toUpperCase();
+  const { ajustes } = estado.datos;
+  if (codigoLimpio === ajustes.monedaBase) return false;
+  const moneda = ajustes.monedas.find((item) => item.codigo === codigoLimpio);
+  if (!moneda) return false;
+
+  const activa = !moneda.activa;
+  const guardado = actualizarDatos((datos) => ({
+    ...datos,
+    ajustes: {
+      ...datos.ajustes,
+      monedas: datos.ajustes.monedas.map((item) => (
+        item.codigo === codigoLimpio ? { ...item, activa } : item
+      )),
+    },
+  }));
+  if (guardado) avisar(activa ? `Moneda ${codigoLimpio} activada.` : `Moneda ${codigoLimpio} desactivada.`, 'exito');
+  return guardado;
+}
+
+/** Agrega una moneda de la lista curada ISO. */
+export function agregarMoneda(codigo) {
+  if (!estado) return false;
+
+  const codigoLimpio = String(codigo ?? '').toUpperCase();
+  if (!MONEDAS_CURADAS.some((moneda) => moneda.codigo === codigoLimpio)) {
+    avisar('Elegí una moneda de la lista.', 'error');
+    return false;
+  }
+  if (estado.datos.ajustes.monedas.some((moneda) => moneda.codigo === codigoLimpio)) return false;
+
+  const guardado = actualizarDatos((datos) => ({
+    ...datos,
+    ajustes: {
+      ...datos.ajustes,
+      monedas: [...datos.ajustes.monedas, { codigo: codigoLimpio, activa: true }],
+    },
+  }));
+  if (guardado) avisar(`Moneda ${codigoLimpio} agregada.`, 'exito');
+  return guardado;
+}
+
+/* ------------------------------------------------------------------ */
+/* Ajustes: categorías                                                */
+/* ------------------------------------------------------------------ */
+
+function nombreCategoriaLimpio(texto) {
+  return String(texto ?? '').trim().replace(/\s+/g, ' ');
+}
+
+function categoriaConMovimientos(datos, categoriaId) {
+  return Object.values(datos.meses).some((mes) => (
+    (mes?.gastos ?? []).some((gasto) => gasto.categoriaId === categoriaId)
+  ));
+}
+
+/**
+ * Crea una categoría nueva. Aparece en todos los meses con presupuesto 0.
+ * @returns {boolean}
+ */
+export function crearCategoria(nombre, color) {
+  if (!estado) return false;
+
+  const limpio = nombreCategoriaLimpio(nombre);
+  if (!limpio) {
+    avisar('Escribí un nombre para la categoría.', 'error');
+    return false;
+  }
+  if (limpio.length > 60) {
+    avisar('El nombre admite hasta 60 caracteres.', 'error');
+    return false;
+  }
+
+  const { datos } = estado;
+  const { ajustes } = datos;
+  if (ajustes.categorias.some((categoria) => categoria.nombre.toLowerCase() === limpio.toLowerCase())) {
+    avisar('Ya existe una categoría con ese nombre.', 'error');
+    return false;
+  }
+
+  const colorFinal = PATRON_COLOR.test(String(color ?? '')) ? color : COLOR_CATEGORIA_DEFAULT;
+  const id = `cat_${crearId()}`;
+  const orden = ajustes.categorias.reduce((maximo, categoria) => Math.max(maximo, categoria.orden), -1) + 1;
+
+  const meses = {};
+  for (const [clave, mes] of Object.entries(datos.meses)) {
+    meses[clave] = {
+      ...mes,
+      presupuestos: { ...(mes.presupuestos ?? {}), [id]: 0 },
+    };
+  }
+
+  const guardado = reemplazarDatos({
+    ...datos,
+    ajustes: {
+      ...ajustes,
+      categorias: [...ajustes.categorias, { id, nombre: limpio, color: colorFinal, orden, archivada: false }],
+      presupuestosBase: { ...(ajustes.presupuestosBase ?? {}), [id]: 0 },
+    },
+    meses,
+  });
+  if (guardado) avisar('Categoría creada.', 'exito');
+  return guardado;
+}
+
+/** Renombra una categoría existente. */
+export function renombrarCategoria(id, nombre) {
+  if (!estado) return false;
+
+  const limpio = nombreCategoriaLimpio(nombre);
+  const { ajustes } = estado.datos;
+  const categoria = ajustes.categorias.find((item) => item.id === id);
+  if (!categoria) return false;
+
+  if (!limpio) {
+    avisar('El nombre de la categoría no puede quedar vacío.', 'error');
+    return false;
+  }
+  if (limpio.length > 60) {
+    avisar('El nombre admite hasta 60 caracteres.', 'error');
+    return false;
+  }
+  if (limpio === categoria.nombre) return false;
+  if (ajustes.categorias.some((item) => item.id !== id && item.nombre.toLowerCase() === limpio.toLowerCase())) {
+    avisar('Ya existe una categoría con ese nombre.', 'error');
+    return false;
+  }
+
+  return actualizarDatos((datos) => ({
+    ...datos,
+    ajustes: {
+      ...datos.ajustes,
+      categorias: datos.ajustes.categorias.map((item) => (
+        item.id === id ? { ...item, nombre: limpio } : item
+      )),
+    },
+  }));
+}
+
+/** Cambia el color de una categoría. */
+export function actualizarColorCategoria(id, color) {
+  if (!estado || !PATRON_COLOR.test(String(color ?? ''))) return false;
+
+  const categoria = estado.datos.ajustes.categorias.find((item) => item.id === id);
+  if (!categoria || categoria.color === color) return false;
+
+  return actualizarDatos((datos) => ({
+    ...datos,
+    ajustes: {
+      ...datos.ajustes,
+      categorias: datos.ajustes.categorias.map((item) => (
+        item.id === id ? { ...item, color } : item
+      )),
+    },
+  }));
+}
+
+/** Reordena una categoría una posición arriba o abajo. */
+export function moverCategoria(id, direccion) {
+  if (!estado) return false;
+
+  const paso = direccion === 'subir' || direccion === -1
+    ? -1
+    : direccion === 'bajar' || direccion === 1
+      ? 1
+      : 0;
+  if (!paso) return false;
+
+  const ordenadas = [...estado.datos.ajustes.categorias].sort((a, b) => a.orden - b.orden);
+  const indice = ordenadas.findIndex((categoria) => categoria.id === id);
+  const destino = indice + paso;
+  if (indice < 0 || destino < 0 || destino >= ordenadas.length) return false;
+
+  [ordenadas[indice], ordenadas[destino]] = [ordenadas[destino], ordenadas[indice]];
+  const categorias = ordenadas.map((categoria, posicion) => ({ ...categoria, orden: posicion }));
+
+  return actualizarDatos((datos) => ({
+    ...datos,
+    ajustes: { ...datos.ajustes, categorias },
+  }));
+}
+
+/** Archiva o reactiva una categoría. Tiene que quedar al menos una activa. */
+export function alternarArchivadaCategoria(id) {
+  if (!estado) return false;
+
+  const { ajustes } = estado.datos;
+  const categoria = ajustes.categorias.find((item) => item.id === id);
+  if (!categoria) return false;
+
+  const archivada = !categoria.archivada;
+  if (archivada) {
+    const activas = ajustes.categorias.filter((item) => !item.archivada);
+    if (activas.length <= 1 && activas.some((item) => item.id === id)) {
+      avisar('Tiene que quedar al menos una categoría activa.', 'error');
+      return false;
+    }
+  }
+
+  const guardado = actualizarDatos((datos) => ({
+    ...datos,
+    ajustes: {
+      ...datos.ajustes,
+      categorias: datos.ajustes.categorias.map((item) => (
+        item.id === id ? { ...item, archivada } : item
+      )),
+    },
+  }));
+  if (guardado) avisar(archivada ? 'Categoría archivada.' : 'Categoría reactivada.', 'exito');
+  return guardado;
+}
+
+/** Pide confirmación integrada para eliminar una categoría sin movimientos. */
+export function pedirConfirmarBorradoCategoria(id) {
+  if (!estado) return;
+
+  const existe = estado.datos.ajustes.categorias.some((categoria) => categoria.id === id);
+  if (!existe) return;
+
+  estado = { ...estado, ui: { ...estado.ui, confirmarBorradoCategoria: id } };
+  notificar();
+}
+
+/** Cancela la confirmación de borrado de una categoría. */
+export function cancelarConfirmarBorradoCategoria() {
+  if (!estado?.ui.confirmarBorradoCategoria) return;
+
+  estado = { ...estado, ui: { ...estado.ui, confirmarBorradoCategoria: null } };
+  notificar();
+}
+
+/**
+ * Elimina una categoría solo si no tiene movimientos asociados.
+ * @returns {boolean}
+ */
+export function confirmarEliminarCategoria(id) {
+  if (!estado) return false;
+
+  const { datos } = estado;
+  const { ajustes } = datos;
+  const indice = ajustes.categorias.findIndex((categoria) => categoria.id === id);
+
+  if (indice < 0) {
+    avisar('La categoría ya no existe.', 'error');
+    return false;
+  }
+  if (categoriaConMovimientos(datos, id)) {
+    avisar('No se puede eliminar una categoría con movimientos. Archivala en su lugar.', 'error');
+    return false;
+  }
+  if (ajustes.categorias.length <= 1) {
+    avisar('Tiene que quedar al menos una categoría.', 'error');
+    return false;
+  }
+
+  const presupuestosBase = { ...(ajustes.presupuestosBase ?? {}) };
+  delete presupuestosBase[id];
+
+  const meses = {};
+  for (const [clave, mes] of Object.entries(datos.meses)) {
+    const presupuestos = { ...(mes.presupuestos ?? {}) };
+    delete presupuestos[id];
+    meses[clave] = { ...mes, presupuestos };
+  }
+
+  const guardado = reemplazarDatos(
+    {
+      ...datos,
+      ajustes: {
+        ...ajustes,
+        categorias: ajustes.categorias.filter((categoria) => categoria.id !== id),
+        presupuestosBase,
+      },
+      meses,
+    },
+    { confirmarBorradoCategoria: null },
+  );
+  if (guardado) avisar('Categoría eliminada.', 'exito');
+  return guardado;
+}
+
+/* ------------------------------------------------------------------ */
+/* Ajustes: plantillas de ingresos y gastos fijos                     */
+/* ------------------------------------------------------------------ */
+
+/** Abre el modal de plantilla de ingreso o de gasto fijo. */
+export function abrirModalPlantilla({ tipo = 'ingreso', modo = 'crear', id = null } = {}) {
+  if (!estado) return;
+
+  const esIngreso = tipo !== 'fijo';
+  const tipoModal = esIngreso ? 'plantilla-ingreso' : 'plantilla-fijo';
+
+  if (modo === 'editar') {
+    const lista = esIngreso
+      ? estado.datos.ajustes.plantillaIngresos ?? []
+      : estado.datos.ajustes.plantillaFijos ?? [];
+    if (!lista.some((item) => item.id === id)) {
+      avisar('El ítem de plantilla ya no existe.', 'error');
+      return;
+    }
+    estado = {
+      ...estado,
+      ui: {
+        ...estado.ui,
+        modal: { tipo: tipoModal, modo: 'editar', id, errores: {} },
+        ...SIN_CONFIRMACIONES,
+      },
+    };
+  } else {
+    estado = {
+      ...estado,
+      ui: {
+        ...estado.ui,
+        modal: { tipo: tipoModal, modo: 'crear', id: null, errores: {} },
+        ...SIN_CONFIRMACIONES,
+      },
+    };
+  }
+
+  notificar();
+}
+
+/** Cierra el modal de plantilla sin guardar. */
+export function cerrarModalPlantilla() {
+  const tipo = estado?.ui.modal?.tipo;
+  if (tipo !== 'plantilla-ingreso' && tipo !== 'plantilla-fijo') return;
+
+  estado = { ...estado, ui: { ...estado.ui, modal: null } };
+  notificar();
+}
+
+function validarPlantillaIngreso(campos, ajustes, existente) {
+  const errores = {};
+  const nombre = String(campos?.nombre ?? '').trim().replace(/\s+/g, ' ');
+  if (!nombre) errores.nombre = 'Escribí un nombre.';
+  else if (nombre.length > 120) errores.nombre = 'El nombre admite hasta 120 caracteres.';
+
+  const monto = centavosDesdeTexto(campos?.monto);
+  if (!Number.isFinite(monto) || monto < 0) {
+    errores.monto = 'Ingresá un monto mayor o igual a cero (hasta dos decimales).';
+  }
+
+  const moneda = String(campos?.moneda ?? '').toUpperCase();
+  const permitida = ajustes.monedas.some((item) => item.activa && item.codigo === moneda)
+    || (existente && existente.moneda === moneda);
+  if (!permitida) errores.moneda = 'Elegí una moneda activa.';
+
+  return { errores, datosPlantilla: { nombre, monto, moneda } };
+}
+
+function validarPlantillaFijo(campos) {
+  const errores = {};
+  const nombre = String(campos?.nombre ?? '').trim().replace(/\s+/g, ' ');
+  if (!nombre) errores.nombre = 'Escribí un nombre.';
+  else if (nombre.length > 120) errores.nombre = 'El nombre admite hasta 120 caracteres.';
+
+  const monto = centavosDesdeTexto(campos?.monto);
+  if (!Number.isFinite(monto) || monto < 0) {
+    errores.monto = 'Ingresá un monto mayor o igual a cero (hasta dos decimales).';
+  }
+
+  return { errores, datosPlantilla: { nombre, monto } };
+}
+
+/**
+ * Guarda el modal de plantilla de ingreso recurrente.
+ * @param {{ nombre: string, monto: string, moneda: string }} campos
+ */
+export function guardarPlantillaIngreso(campos) {
+  if (!estado?.ui.modal || estado.ui.modal.tipo !== 'plantilla-ingreso') return false;
+
+  const modal = estado.ui.modal;
+  const { datos } = estado;
+  const { ajustes } = datos;
+  const lista = ajustes.plantillaIngresos ?? [];
+  const existente = modal.modo === 'editar'
+    ? lista.find((item) => item.id === modal.id) ?? null
+    : null;
+
+  if (modal.modo === 'editar' && !existente) {
+    avisar('El ítem de plantilla ya no existe.', 'error');
+    return false;
+  }
+
+  const { errores, datosPlantilla } = validarPlantillaIngreso(campos, ajustes, existente);
+  if (Object.keys(errores).length > 0) {
+    estado = { ...estado, ui: { ...estado.ui, modal: { ...modal, errores } } };
+    notificar();
+    return false;
+  }
+
+  const siguienteLista = modal.modo === 'crear'
+    ? [...lista, { id: crearId(), ...datosPlantilla }]
+    : lista.map((item) => (item.id === existente.id ? { ...existente, ...datosPlantilla } : item));
+
+  const guardado = reemplazarDatos(
+    { ...datos, ajustes: { ...ajustes, plantillaIngresos: siguienteLista } },
+    { modal: null, ...SIN_CONFIRMACIONES },
+  );
+  if (guardado) {
+    avisar(
+      modal.modo === 'crear'
+        ? 'Ingreso agregado a la plantilla.'
+        : 'Ingreso de plantilla actualizado.',
+      'exito',
+    );
+  }
+  return guardado;
+}
+
+/**
+ * Guarda el modal de plantilla de gasto fijo.
+ * @param {{ nombre: string, monto: string }} campos
+ */
+export function guardarPlantillaFijo(campos) {
+  if (!estado?.ui.modal || estado.ui.modal.tipo !== 'plantilla-fijo') return false;
+
+  const modal = estado.ui.modal;
+  const { datos } = estado;
+  const { ajustes } = datos;
+  const lista = ajustes.plantillaFijos ?? [];
+  const existente = modal.modo === 'editar'
+    ? lista.find((item) => item.id === modal.id) ?? null
+    : null;
+
+  if (modal.modo === 'editar' && !existente) {
+    avisar('El ítem de plantilla ya no existe.', 'error');
+    return false;
+  }
+
+  const { errores, datosPlantilla } = validarPlantillaFijo(campos);
+  if (Object.keys(errores).length > 0) {
+    estado = { ...estado, ui: { ...estado.ui, modal: { ...modal, errores } } };
+    notificar();
+    return false;
+  }
+
+  const siguienteLista = modal.modo === 'crear'
+    ? [...lista, { id: crearId(), ...datosPlantilla }]
+    : lista.map((item) => (item.id === existente.id ? { ...existente, ...datosPlantilla } : item));
+
+  const guardado = reemplazarDatos(
+    { ...datos, ajustes: { ...ajustes, plantillaFijos: siguienteLista } },
+    { modal: null, ...SIN_CONFIRMACIONES },
+  );
+  if (guardado) {
+    avisar(
+      modal.modo === 'crear'
+        ? 'Gasto fijo agregado a la plantilla.'
+        : 'Gasto fijo de plantilla actualizado.',
+      'exito',
+    );
+  }
+  return guardado;
+}
+
+/** Pide confirmación integrada para eliminar un ítem de plantilla. */
+export function pedirConfirmarBorradoPlantilla(tipo, id) {
+  if (!estado) return;
+
+  const tipoLimpio = tipo === 'fijo' ? 'fijo' : 'ingreso';
+  const lista = tipoLimpio === 'ingreso'
+    ? estado.datos.ajustes.plantillaIngresos ?? []
+    : estado.datos.ajustes.plantillaFijos ?? [];
+  if (!lista.some((item) => item.id === id)) return;
+
+  estado = { ...estado, ui: { ...estado.ui, confirmarBorradoPlantilla: { tipo: tipoLimpio, id } } };
+  notificar();
+}
+
+/** Cancela la confirmación de borrado de un ítem de plantilla. */
+export function cancelarConfirmarBorradoPlantilla() {
+  if (!estado?.ui.confirmarBorradoPlantilla) return;
+
+  estado = { ...estado, ui: { ...estado.ui, confirmarBorradoPlantilla: null } };
+  notificar();
+}
+
+/**
+ * Elimina un ítem de plantilla. No afecta meses ya creados.
+ * @returns {boolean}
+ */
+export function confirmarEliminarPlantilla(tipo, id) {
+  if (!estado) return false;
+
+  const { datos } = estado;
+  const { ajustes } = datos;
+  const esIngreso = tipo !== 'fijo';
+  const claveLista = esIngreso ? 'plantillaIngresos' : 'plantillaFijos';
+  const lista = ajustes[claveLista] ?? [];
+
+  if (!lista.some((item) => item.id === id)) {
+    avisar('El ítem de plantilla ya no existe.', 'error');
+    return false;
+  }
+
+  const guardado = reemplazarDatos(
+    {
+      ...datos,
+      ajustes: { ...ajustes, [claveLista]: lista.filter((item) => item.id !== id) },
+    },
+    { confirmarBorradoPlantilla: null },
+  );
+  if (guardado) avisar('Ítem de plantilla eliminado.', 'exito');
+  return guardado;
+}
+
+/* ------------------------------------------------------------------ */
+/* Ajustes: presupuestos base                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Actualiza el presupuesto base de una categoría para meses nuevos.
+ * No modifica meses ya creados.
+ */
+export function actualizarPresupuestoBase(categoriaId, valorTexto) {
+  if (!estado) return false;
+
+  const { ajustes } = estado.datos;
+  if (!ajustes.categorias.some((categoria) => categoria.id === categoriaId)) return false;
+
+  const centavos = centavosDesdeTexto(valorTexto);
+  if (!Number.isFinite(centavos) || centavos < 0) {
+    avisar('El presupuesto base tiene que ser un monto mayor o igual a cero.', 'error');
+    return false;
+  }
+  if ((ajustes.presupuestosBase?.[categoriaId] ?? 0) === centavos) return false;
+
+  return actualizarDatos((datos) => ({
+    ...datos,
+    ajustes: {
+      ...datos.ajustes,
+      presupuestosBase: { ...(datos.ajustes.presupuestosBase ?? {}), [categoriaId]: centavos },
+    },
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Ajustes: cotizaciones                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Consulta las cotizaciones y actualiza la última foto de tasas.
+ * Nunca bloquea el guardado: si falla, conserva las tasas previas.
+ * @param {{ manual?: boolean }} opciones
+ * @returns {Promise<boolean>}
+ */
+export async function actualizarCotizaciones({ manual = true } = {}) {
+  if (!estado || estado.ui.cotizaciones?.cargando) return false;
+
+  estado = {
+    ...estado,
+    ui: { ...estado.ui, cotizaciones: { cargando: true, error: null } },
+  };
+  notificar();
+
+  try {
+    const { rates } = await obtenerCotizacionesUSD();
+    if (!estado) return false;
+
+    const tasasPrevias = estado.datos.ajustes.tasas?.rates ?? {};
+    const ratesFusionadas = { ...tasasPrevias, ...rates, [MONEDA_TASAS]: 1 };
+    const siguientes = {
+      ...estado.datos,
+      ajustes: {
+        ...estado.datos.ajustes,
+        tasas: {
+          base: MONEDA_TASAS,
+          rates: ratesFusionadas,
+          actualizado: new Date().toISOString(),
+        },
+      },
+    };
+
+    if (!guardarEstado(siguientes)) {
+      throw new Error('No se pudieron guardar las cotizaciones en este navegador.');
+    }
+
+    falloApiAvisado = false;
+    estado = {
+      ...estado,
+      datos: siguientes,
+      ui: { ...estado.ui, cotizaciones: { cargando: false, error: null } },
+    };
+    notificar();
+    if (manual) avisar('Cotizaciones actualizadas.', 'exito');
+    return true;
+  } catch (error) {
+    if (!estado) return false;
+
+    const mensaje = 'No se pudieron actualizar las cotizaciones. Se usan las últimas tasas guardadas.';
+    estado = {
+      ...estado,
+      ui: { ...estado.ui, cotizaciones: { cargando: false, error: mensaje } },
+    };
+    notificar();
+    if (manual || !falloApiAvisado) {
+      falloApiAvisado = true;
+      avisar(mensaje, 'error');
+    }
+    return false;
+  }
+}
+
+function cotizacionesEstanVencidas(ajustes) {
+  const actualizado = ajustes.tasas?.actualizado;
+  if (!actualizado) return true;
+  const momento = Date.parse(actualizado);
+  if (!Number.isFinite(momento)) return true;
+  return Date.now() - momento >= INTERVALO_COTIZACIONES_MS;
+}
+
+/**
+ * Programa el refresco de cotizaciones cada 5 minutos.
+ * Se llama desde main.js al arrancar la app en el navegador.
+ */
+export function iniciarCotizacionesAutomaticas() {
+  if (temporizadorCotizaciones) {
+    clearTimeout(temporizadorCotizaciones);
+    temporizadorCotizaciones = null;
+  }
+  if (intervaloCotizaciones) {
+    clearInterval(intervaloCotizaciones);
+    intervaloCotizaciones = null;
+  }
+
+  if (estado && cotizacionesEstanVencidas(estado.datos.ajustes)) {
+    actualizarCotizaciones({ manual: false });
+  }
+
+  intervaloCotizaciones = setInterval(() => {
+    actualizarCotizaciones({ manual: false });
+  }, INTERVALO_COTIZACIONES_MS);
+}
+
+/* ------------------------------------------------------------------ */
+/* Ajustes: datos, backup, exportación y reinicio                     */
+/* ------------------------------------------------------------------ */
+
+function nombreArchivo(prefijo, extension) {
+  return `${prefijo}-${hoyIso()}.${extension}`;
+}
+
+/** Descarga un backup JSON completo del estado. */
+export function exportarBackupJson() {
+  if (!estado) return false;
+
+  const contenido = generarBackupJson(estado.datos);
+  const ok = descargarArchivo(
+    contenido,
+    nombreArchivo('dollivera-backup', 'json'),
+    'application/json;charset=utf-8',
+  );
+  if (ok) avisar('Backup JSON descargado.', 'exito');
+  else avisar('No se pudo descargar el backup JSON.', 'error');
+  return ok;
+}
+
+/** Descarga los gastos variables de todos los meses como CSV. */
+export function exportarCsvGastos() {
+  if (!estado) return false;
+
+  const contenido = generarCsvGastos(estado.datos);
+  const ok = descargarArchivo(
+    contenido,
+    nombreArchivo('dollivera-gastos', 'csv'),
+    'text/csv;charset=utf-8',
+  );
+  if (ok) avisar('CSV de gastos descargado.', 'exito');
+  else avisar('No se pudo descargar el CSV de gastos.', 'error');
+  return ok;
+}
+
+/** Abre el modal de confirmación fuerte para borrar todo. */
+export function abrirModalBorrarTodo() {
+  if (!estado) return;
+
+  estado = {
+    ...estado,
+    ui: {
+      ...estado.ui,
+      modal: { tipo: 'borrar-todo', error: '' },
+      ...SIN_CONFIRMACIONES,
+    },
+  };
+  notificar();
+}
+
+/** Cierra el modal de borrar todo sin cambios. */
+export function cerrarModalBorrarTodo() {
+  if (estado?.ui.modal?.tipo !== 'borrar-todo') return;
+
+  estado = { ...estado, ui: { ...estado.ui, modal: null } };
+  notificar();
+}
+
+/**
+ * Confirma el reinicio total: exige escribir BORRAR y descarga un backup antes.
+ * @param {string} texto Confirmación escrita por la persona.
+ * @returns {boolean}
+ */
+export function confirmarBorrarTodo(texto) {
+  if (!estado || estado.ui.modal?.tipo !== 'borrar-todo') return false;
+
+  const modal = estado.ui.modal;
+  if (String(texto ?? '').trim() !== 'BORRAR') {
+    estado = {
+      ...estado,
+      ui: { ...estado.ui, modal: { ...modal, error: 'Escribí BORRAR (en mayúsculas) para confirmar.' } },
+    };
+    notificar();
+    return false;
+  }
+
+  const backupOk = descargarArchivo(
+    generarBackupJson(estado.datos),
+    nombreArchivo('dollivera-backup-antes-de-borrar', 'json'),
+    'application/json;charset=utf-8',
+  );
+  if (!backupOk) {
+    estado = {
+      ...estado,
+      ui: {
+        ...estado.ui,
+        modal: {
+          ...modal,
+          error: 'No se pudo descargar el backup; no se borraron los datos.',
+        },
+      },
+    };
+    notificar();
+    return false;
+  }
+
+  const inicial = crearEstadoInicial();
+  if (!borrarEstado() || !guardarEstado(inicial)) {
+    estado = {
+      ...estado,
+      ui: {
+        ...estado.ui,
+        modal: { ...modal, error: 'No se pudo reiniciar el almacenamiento de este navegador.' },
+      },
+    };
+    notificar();
+    return false;
+  }
+
+  ultimoBorrado = null;
+  falloApiAvisado = false;
+  estado = {
+    datos: inicial,
+    ui: {
+      ...estado.ui,
+      vista: VISTA_INICIAL,
+      mes: mesActual(),
+      modal: null,
+      ...SIN_CONFIRMACIONES,
+      filtrosGastos: { ...FILTROS_GASTOS_INICIALES },
+      cotizaciones: { cargando: false, error: null },
+    },
+  };
+  notificar();
+  avisar('Datos borrados. La app volvió a los valores por defecto.', 'exito');
+  return true;
 }

@@ -67,13 +67,46 @@ export function crearEstadoInicial() {
   };
 }
 
+function pendientesArrastrados(mesAnterior) {
+  if (!esObjeto(mesAnterior)) return [];
+
+  const pendientes = [];
+
+  for (const fijo of mesAnterior.gastosFijos ?? []) {
+    if (!esObjeto(fijo) || fijo.pagado === true) continue;
+    pendientes.push({
+      id: crearId(),
+      mesOrigen: typeof mesAnterior.clave === 'string' ? mesAnterior.clave : '',
+      gastoFijoId: typeof fijo.id === 'string' ? fijo.id : '',
+      nombre: textoPlantilla(fijo.nombre, 'Gasto fijo'),
+      monto: aEntero(fijo.monto),
+      fechaPago: null,
+    });
+  }
+
+  for (const pendiente of mesAnterior.pagosPendientes ?? []) {
+    if (!esObjeto(pendiente) || pendiente.fechaPago) continue;
+    pendientes.push({
+      id: crearId(),
+      mesOrigen: typeof pendiente.mesOrigen === 'string' ? pendiente.mesOrigen : '',
+      gastoFijoId: typeof pendiente.gastoFijoId === 'string' ? pendiente.gastoFijoId : '',
+      nombre: textoPlantilla(pendiente.nombre, 'Pendiente'),
+      monto: aEntero(pendiente.monto),
+      fechaPago: null,
+    });
+  }
+
+  return pendientes;
+}
+
 /**
  * Crea un mes vacío precargando plantillas y presupuestos base.
  * Se usa al cargar el primer dato de un mes (Hito 2 en adelante).
  * @param {string} clave Clave `YYYY-MM`.
  * @param {object} ajustes Ajustes vigentes.
+ * @param {object|null} mesAnterior Mes inmediatamente anterior (para arrastrar impagos).
  */
-export function crearMes(clave, ajustes) {
+export function crearMes(clave, ajustes, mesAnterior = null) {
   const tasas = { ...ajustes.tasas.rates };
 
   return {
@@ -96,11 +129,11 @@ export function crearMes(clave, ajustes) {
       pagado: false,
       fechaPago: null,
     })),
-    pagosPendientes: [],
+    pagosPendientes: pendientesArrastrados(mesAnterior),
     presupuestos: Object.fromEntries(
-      ajustes.categorias.map((categoria) => [
+      (ajustes.categorias ?? []).map((categoria) => [
         categoria.id,
-        aEntero(ajustes.presupuestosBase?.[categoria.id]),
+        categoria.archivada ? 0 : aEntero(ajustes.presupuestosBase?.[categoria.id]),
       ]),
     ),
     inversion: {

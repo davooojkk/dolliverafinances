@@ -240,7 +240,7 @@ function desmontarModal() {
   claveModal = null;
   firmaErrores = '';
 
-  if (anterior.open) anterior.close();
+  if (anterior.open && anterior.isConnected) anterior.close();
   anterior.remove();
 }
 
@@ -273,7 +273,7 @@ export function renderModalIngreso(estado) {
 
   if (clave !== claveModal || !dialogo || !dialogo.isConnected) {
     desmontarModal();
-    contenedor.innerHTML = plantilla(estado, modal, movimiento);
+    contenedor.insertAdjacentHTML('beforeend', plantilla(estado, modal, movimiento));
     dialogo = contenedor.querySelector('#modal-ingreso');
     claveModal = clave;
     firmaErrores = JSON.stringify(modal.errores ?? {});

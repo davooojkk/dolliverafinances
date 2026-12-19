@@ -250,7 +250,7 @@ function desmontarModal() {
   claveModal = null;
   firmaErrores = '';
 
-  if (anterior.open) anterior.close();
+  if (anterior.open && anterior.isConnected) anterior.close();
   anterior.remove();
 }
 
@@ -282,7 +282,7 @@ export function renderModalGasto(estado) {
 
   if (clave !== claveModal || !dialogo || !dialogo.isConnected) {
     desmontarModal();
-    contenedor.innerHTML = plantilla(estado, modal, gasto);
+    contenedor.insertAdjacentHTML('beforeend', plantilla(estado, modal, gasto));
     dialogo = contenedor.querySelector('#modal-gasto');
     claveModal = clave;
     firmaErrores = JSON.stringify(modal.errores ?? {});
