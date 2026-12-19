@@ -4,9 +4,11 @@
  */
 
 import { escaparHtml } from '../escapar.js';
+import { capturarFoco, restaurarFoco } from '../foco.js';
 import { icono } from '../iconos.js';
 
 let dialogo = null;
+let focoOrigen = null;
 
 function plantilla(modal) {
   return `
@@ -54,9 +56,12 @@ function desmontarModal() {
   if (!dialogo) return;
 
   const anterior = dialogo;
+  const memoriaFoco = focoOrigen;
   dialogo = null;
+  focoOrigen = null;
   if (anterior.open && anterior.isConnected) anterior.close();
   anterior.remove();
+  restaurarFoco(document, memoriaFoco);
 }
 
 /** Sincroniza el DOM con el estado del modal de borrar todo. */
@@ -75,13 +80,19 @@ export function renderModalBorrarTodo(estado) {
     desmontarModal();
     contenedor.insertAdjacentHTML('beforeend', plantilla(modal));
     dialogo = contenedor.querySelector('#modal-borrar-todo');
+    focoOrigen = capturarFoco(document);
     if (dialogo && !dialogo.open) dialogo.showModal();
     return;
   }
 
   const error = dialogo.querySelector('[data-error-borrar-todo]');
-  if (error) error.textContent = modal.error ?? '';
   const campo = dialogo.querySelector('#borrar-todo-confirmacion');
-  if (error?.textContent && campo) campo.setAttribute('aria-invalid', 'true');
+  const mensaje = modal.error ?? '';
+  const cambio = Boolean(error) && error.textContent !== mensaje;
+
+  if (error) error.textContent = mensaje;
+  if (mensaje) campo?.setAttribute('aria-invalid', 'true');
   else campo?.removeAttribute('aria-invalid');
+
+  if (cambio && mensaje) campo?.focus({ preventScroll: true });
 }

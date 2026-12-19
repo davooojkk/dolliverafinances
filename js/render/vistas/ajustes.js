@@ -445,7 +445,20 @@ function seccionDatos(estado) {
     <div class="acciones-ajustes">
       <button type="button" class="boton boton--secundario" data-accion="exportar-backup">Descargar backup JSON</button>
       <button type="button" class="boton boton--secundario" data-accion="exportar-csv">Exportar CSV de gastos</button>
+      <button
+        type="button"
+        class="boton boton--secundario"
+        data-accion="elegir-backup"
+        aria-describedby="ayuda-restaurar-backup"
+      >Restaurar backup JSON</button>
+      <input
+        type="file"
+        id="backup-archivo"
+        accept=".json,application/json"
+        hidden
+      />
     </div>
+    <p class="panel__detalle" id="ayuda-restaurar-backup">Restaurar un backup reemplaza todos los datos actuales por los del archivo. Se valida y migra antes de guardar.</p>
     <div class="zona-peligro">
       <div>
         <p class="panel__dato">Borrar todo</p>

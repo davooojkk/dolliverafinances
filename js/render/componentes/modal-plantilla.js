@@ -6,11 +6,13 @@
 import { MONEDAS_CURADAS } from '../../config.js';
 import { montoParaInput } from '../../util/montos.js';
 import { escaparHtml } from '../escapar.js';
+import { capturarFoco, restaurarFoco } from '../foco.js';
 import { icono } from '../iconos.js';
 
 let dialogo = null;
 let claveModal = null;
 let firmaErrores = '';
+let focoOrigen = null;
 
 function nombreMoneda(codigo) {
   const moneda = MONEDAS_CURADAS.find((item) => item.codigo === codigo);
@@ -140,12 +142,15 @@ function desmontarModal() {
   if (!dialogo) return;
 
   const anterior = dialogo;
+  const memoriaFoco = focoOrigen;
   dialogo = null;
   claveModal = null;
   firmaErrores = '';
+  focoOrigen = null;
 
   if (anterior.open && anterior.isConnected) anterior.close();
   anterior.remove();
+  restaurarFoco(document, memoriaFoco);
 }
 
 /** Sincroniza el DOM con el estado del modal de plantilla. */
@@ -185,6 +190,7 @@ export function renderModalPlantilla(estado) {
     claveModal = clave;
     firmaErrores = '';
     actualizarErrores(modal.errores);
+    focoOrigen = capturarFoco(document);
     if (dialogo && !dialogo.open) dialogo.showModal();
   } else {
     actualizarErrores(modal.errores);

@@ -5,6 +5,7 @@
 
 import { renderAviso } from './avisos.js';
 import { renderModalBorrarTodo } from './componentes/modal-borrar-todo.js';
+import { renderModalEliminarMes } from './componentes/modal-eliminar-mes.js';
 import { renderModalFijo } from './componentes/modal-fijo.js';
 import { renderModalGasto } from './componentes/modal-gasto.js';
 import { renderModalIngreso } from './componentes/modal-ingreso.js';
@@ -23,6 +24,7 @@ export function render(estado) {
   renderModalIngreso(estado);
   renderModalFijo(estado);
   renderModalPlantilla(estado);
+  renderModalEliminarMes(estado);
   renderModalBorrarTodo(estado);
   renderAviso(estado.ui.aviso);
 }

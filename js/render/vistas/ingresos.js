@@ -6,6 +6,7 @@
 import { etiquetaMes } from '../../util/fechas.js';
 import { estadoVacio } from '../componentes/estado-vacio.js';
 import { escaparHtml } from '../escapar.js';
+import { capturarFoco, restaurarFoco } from '../foco.js';
 import { formatearFecha, formatearMonto } from '../formato.js';
 import { icono } from '../iconos.js';
 
@@ -154,6 +155,7 @@ function bloqueIngresos({
 }
 
 export function renderVistaIngresos(contenedor, estado) {
+  const memoriaFoco = capturarFoco(contenedor);
   const { ajustes } = estado.datos;
   const clave = estado.ui.mes;
   const nombreMes = etiquetaMes(clave);
@@ -188,6 +190,7 @@ export function renderVistaIngresos(contenedor, estado) {
           })}
         </div>
       </section>`;
+    restaurarFoco(contenedor, memoriaFoco);
     return;
   }
 
@@ -228,4 +231,6 @@ export function renderVistaIngresos(contenedor, estado) {
         monedaBase,
       })}
     </section>`;
+
+  restaurarFoco(contenedor, memoriaFoco);
 }

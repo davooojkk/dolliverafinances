@@ -4,6 +4,7 @@
 
 .vista {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--esp-5);
 }
 
@@ -227,6 +228,61 @@
 
 .gastos-resumen .cifra {
   color: var(--texto);
+}
+
+/* Vista Historial */
+.historial {
+  min-width: 0;
+  padding: var(--esp-2);
+}
+
+.historial__selector .entrada {
+  width: auto;
+  min-width: 7.5rem;
+}
+
+.tabla--historial {
+  min-width: 58rem;
+}
+
+.historial__mes {
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+
+.historial__enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: var(--esp-1) var(--esp-2);
+  border: 1px solid transparent;
+  border-radius: var(--radio-sm);
+  background: transparent;
+  color: var(--acento);
+  font: inherit;
+  font-weight: var(--peso-semi);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: background-color var(--transicion), border-color var(--transicion);
+}
+
+.historial__enlace:hover {
+  background: var(--acento-suave);
+  border-color: var(--borde-fuerte);
+}
+
+.historial__fila {
+  cursor: pointer;
+}
+
+.historial__fila:hover,
+.historial__fila:focus-within {
+  background: var(--panel-hover);
+}
+
+.historial__fila:hover .historial__enlace {
+  text-decoration-thickness: 2px;
 }
 
 /* Vista Imprimible: solo visible al imprimir */

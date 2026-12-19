@@ -10,6 +10,7 @@ import {
   MONEDAS_CURADAS,
   TEMAS,
   TIPOS_REGLA_INVERSION,
+  VERSION_ESQUEMA,
   VISTAS,
   VISTA_INICIAL,
 } from './config.js';
@@ -30,8 +31,9 @@ import { convertir } from './calculos/moneda.js';
 import { indicadoresMes, montoEnBase } from './calculos/totales.js';
 import { borrarEstado, cargarEstado, guardarEstado } from './storage/almacen.js';
 import { obtenerCotizacionesUSD } from './storage/cotizaciones.js';
-import { crearEstadoInicial, crearMes } from './storage/esquema.js';
+import { crearEstadoInicial, crearMes, normalizarEstado } from './storage/esquema.js';
 import { generarBackupJson, generarCsvGastos } from './storage/exportar.js';
+import { migrar } from './storage/migraciones.js';
 import { descargarArchivo } from './util/descargas.js';
 import {
   claveMesDeFecha,
@@ -189,6 +191,7 @@ export function iniciarApp() {
       modal: null,
       ...SIN_CONFIRMACIONES,
       filtrosGastos: { ...FILTROS_GASTOS_INICIALES },
+      anioHistorial: null,
       cotizaciones: { cargando: false, error: null },
     },
   };
@@ -306,6 +309,45 @@ export function cambiarMes(clave) {
     },
   };
   notificar();
+}
+
+/* ------------------------------------------------------------------ */
+/* Historial: año seleccionado y apertura de un mes                   */
+/* ------------------------------------------------------------------ */
+
+/** Cambia el año visible en la vista Historial. */
+export function cambiarAnioHistorial(anio) {
+  if (!estado) return false;
+
+  const numero = Number(anio);
+  if (!Number.isInteger(numero) || numero < 1900 || numero > 9999) return false;
+  if (estado.ui.anioHistorial === numero) return false;
+
+  estado = { ...estado, ui: { ...estado.ui, anioHistorial: numero } };
+  notificar();
+  return true;
+}
+
+/** Abre un mes registrado desde la tabla del Historial. */
+export function abrirMesHistorial(clave) {
+  if (!estado || !esClaveMesValida(clave)) return false;
+  if (!estado.datos.meses[clave]) {
+    avisar('Ese mes ya no existe.', 'error');
+    return false;
+  }
+
+  estado = {
+    ...estado,
+    ui: {
+      ...estado.ui,
+      vista: 'mes',
+      mes: clave,
+      modal: null,
+      ...SIN_CONFIRMACIONES,
+    },
+  };
+  notificar();
+  return true;
 }
 
 /**
@@ -2201,6 +2243,148 @@ export function exportarCsvGastos() {
   return ok;
 }
 
+/**
+ * Restaura un backup JSON completo generado por la app.
+ * Valida, migra y normaliza antes de reemplazar los datos actuales.
+ * @param {string} texto Contenido crudo del archivo JSON.
+ * @returns {boolean} `true` si se restauró y guardó.
+ */
+export function importarBackupJson(texto) {
+  if (!estado) return false;
+
+  let parseado;
+  try {
+    const limpio = String(texto ?? '').replace(/^\uFEFF/, '').trim();
+    if (!limpio) throw new Error('Archivo vacío.');
+    parseado = JSON.parse(limpio);
+  } catch {
+    avisar('El archivo no es un backup JSON válido de dollivera.', 'error');
+    return false;
+  }
+
+  const esObjeto = (valor) => Boolean(valor)
+    && typeof valor === 'object'
+    && !Array.isArray(valor);
+
+  if (
+    !esObjeto(parseado)
+    || !Number.isInteger(parseado.version)
+    || parseado.version < 1
+    || !esObjeto(parseado.ajustes)
+    || !esObjeto(parseado.meses)
+  ) {
+    avisar('El archivo no tiene la estructura de un backup de dollivera.', 'error');
+    return false;
+  }
+
+  if (parseado.version > VERSION_ESQUEMA) {
+    avisar('El backup es de una versión más nueva de la app y no se puede restaurar acá.', 'error');
+    return false;
+  }
+
+  let datos;
+  try {
+    datos = normalizarEstado(migrar(parseado));
+  } catch {
+    avisar('El backup está dañado y no se pudo restaurar.', 'error');
+    return false;
+  }
+
+  const claves = Object.keys(datos.meses).filter(esClaveMesValida).sort();
+  const mesActualUi = estado.ui.mes;
+  const mes = claves.includes(mesActualUi)
+    ? mesActualUi
+    : (claves[claves.length - 1] ?? mesActual());
+
+  const guardado = reemplazarDatos(datos, {
+    mes,
+    modal: null,
+    ...SIN_CONFIRMACIONES,
+    filtrosGastos: { ...FILTROS_GASTOS_INICIALES },
+    anioHistorial: null,
+    cotizaciones: { cargando: false, error: null },
+  });
+  if (!guardado) return false;
+
+  ultimoBorrado = null;
+  falloApiAvisado = false;
+  avisar('Backup restaurado.', 'exito');
+  return true;
+}
+
+/** Abre el modal de confirmación fuerte para eliminar el mes activo. */
+export function abrirModalEliminarMes() {
+  if (!estado) return;
+
+  const clave = estado.ui.mes;
+  if (!estado.datos.meses[clave]) {
+    avisar('No hay ningún mes registrado en la fecha seleccionada.', 'error');
+    return;
+  }
+
+  estado = {
+    ...estado,
+    ui: {
+      ...estado.ui,
+      modal: { tipo: 'eliminar-mes', error: '' },
+      ...SIN_CONFIRMACIONES,
+    },
+  };
+  notificar();
+}
+
+/** Cierra el modal de eliminar mes sin cambios. */
+export function cerrarModalEliminarMes() {
+  if (estado?.ui.modal?.tipo !== 'eliminar-mes') return;
+
+  estado = { ...estado, ui: { ...estado.ui, modal: null } };
+  notificar();
+}
+
+/**
+ * Confirma la eliminación del mes activo exigiendo escribir ELIMINAR.
+ * @param {string} texto Confirmación escrita por la persona.
+ * @returns {boolean}
+ */
+export function confirmarEliminarMes(texto) {
+  if (!estado || estado.ui.modal?.tipo !== 'eliminar-mes') return false;
+
+  const modal = estado.ui.modal;
+  const clave = estado.ui.mes;
+
+  if (!estado.datos.meses[clave]) {
+    estado = {
+      ...estado,
+      ui: { ...estado.ui, modal: null },
+    };
+    notificar();
+    avisar('Ese mes ya no existe.', 'error');
+    return false;
+  }
+
+  if (String(texto ?? '').trim() !== 'ELIMINAR') {
+    estado = {
+      ...estado,
+      ui: {
+        ...estado.ui,
+        modal: { ...modal, error: 'Escribí ELIMINAR (en mayúsculas) para confirmar.' },
+      },
+    };
+    notificar();
+    return false;
+  }
+
+  const meses = { ...estado.datos.meses };
+  delete meses[clave];
+  const siguientes = { ...estado.datos, meses };
+
+  if (!reemplazarDatos(siguientes, { modal: null, ...SIN_CONFIRMACIONES })) return false;
+
+  if (ultimoBorrado?.clave === clave) ultimoBorrado = null;
+  avisar('Mes eliminado.', 'exito');
+  return true;
+}
+
 /** Abre el modal de confirmación fuerte para borrar todo. */
 export function abrirModalBorrarTodo() {
   if (!estado) return;
@@ -2286,6 +2470,7 @@ export function confirmarBorrarTodo(texto) {
       modal: null,
       ...SIN_CONFIRMACIONES,
       filtrosGastos: { ...FILTROS_GASTOS_INICIALES },
+      anioHistorial: null,
       cotizaciones: { cargando: false, error: null },
     },
   };

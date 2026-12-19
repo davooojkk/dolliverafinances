@@ -5,12 +5,15 @@
  */
 
 import {
+  abrirModalEliminarMes,
   abrirModalGasto,
   actualizarFiltrosGastos,
   actualizarPresupuesto,
   cancelarConfirmarBorrado,
+  cerrarModalEliminarMes,
   cerrarModalGasto,
   confirmarEliminarGasto,
+  confirmarEliminarMes,
   deshacerEliminar,
   guardarGasto,
   obtenerEstado,
@@ -26,11 +29,17 @@ const ACCIONES = {
   'cerrar-modal-gasto': () => cerrarModalGasto(),
   'deshacer-eliminar-gasto': () => deshacerEliminar(),
   'imprimir-mes': () => window.print(),
+  'abrir-modal-eliminar-mes': () => abrirModalEliminarMes(),
+  'cerrar-modal-eliminar-mes': () => cerrarModalEliminarMes(),
 };
 
 function manejarClic(evento) {
   if (evento.target?.id === 'modal-gasto') {
     cerrarModalGasto();
+    return;
+  }
+  if (evento.target?.id === 'modal-eliminar-mes') {
+    cerrarModalEliminarMes();
     return;
   }
 
@@ -43,7 +52,18 @@ function manejarClic(evento) {
 
 function manejarEnvio(evento) {
   const formulario = evento.target;
-  if (!formulario || formulario.id !== 'form-gasto') return;
+  if (!formulario) return;
+
+  if (formulario.id === 'form-eliminar-mes') {
+    evento.preventDefault();
+    const texto = formulario.querySelector('#eliminar-mes-confirmacion')?.value ?? '';
+    if (confirmarEliminarMes(texto)) {
+      document.getElementById('contenido')?.focus({ preventScroll: true });
+    }
+    return;
+  }
+
+  if (formulario.id !== 'form-gasto') return;
 
   evento.preventDefault();
 
@@ -120,6 +140,11 @@ function manejarTecla(evento) {
 }
 
 function manejarCancelarModal(evento) {
+  if (evento.target?.id === 'modal-eliminar-mes') {
+    evento.preventDefault();
+    cerrarModalEliminarMes();
+    return;
+  }
   if (evento.target?.id !== 'modal-gasto') return;
 
   evento.preventDefault();

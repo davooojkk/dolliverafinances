@@ -94,7 +94,7 @@ ol {
 }
 
 ::selection {
-  background: var(--acento);
+  background: var(--acento-relleno);
   color: var(--acento-contraste);
 }
 

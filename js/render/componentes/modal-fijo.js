@@ -5,6 +5,7 @@
 
 import { montoParaInput } from '../../util/montos.js';
 import { escaparHtml } from '../escapar.js';
+import { capturarFoco, restaurarFoco } from '../foco.js';
 import { icono } from '../iconos.js';
 
 const CONTROLES_ERROR = {
@@ -17,6 +18,7 @@ const ORDEN_CAMPOS = ['nombre', 'monto'];
 let dialogo = null;
 let claveModal = null;
 let firmaErrores = '';
+let focoOrigen = null;
 
 function errorCampo(campo) {
   return `<p class="campo__error" id="error-${campo}" data-error="${campo}" role="alert"></p>`;
@@ -116,12 +118,15 @@ function desmontarModal() {
   if (!dialogo) return;
 
   const anterior = dialogo;
+  const memoriaFoco = focoOrigen;
   dialogo = null;
   claveModal = null;
   firmaErrores = '';
+  focoOrigen = null;
 
   if (anterior.open && anterior.isConnected) anterior.close();
   anterior.remove();
+  restaurarFoco(document, memoriaFoco);
 }
 
 /** Sincroniza el DOM con el estado del modal de gasto fijo. */
@@ -154,6 +159,7 @@ export function renderModalFijo(estado) {
     claveModal = clave;
     firmaErrores = '';
     actualizarErrores(modal.errores);
+    focoOrigen = capturarFoco(document);
     if (dialogo && !dialogo.open) dialogo.showModal();
   } else {
     actualizarErrores(modal.errores);

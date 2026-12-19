@@ -18,11 +18,11 @@
   --borde: #263037;
   --borde-fuerte: #34424c;
 
-  --acento: #e5484d;
+  --acento: #f25a5f;
   --acento-relleno: #c7363b;
   --acento-relleno-hover: #ad2c31;
   --acento-contraste: #ffffff;
-  --acento-suave: rgb(229 72 77 / 0.14);
+  --acento-suave: rgb(242 90 95 / 0.14);
 
   --positivo: #3fb47f;
   --positivo-suave: rgb(63 180 127 / 0.14);
@@ -70,7 +70,7 @@
   /* Sombras */
   --sombra-1: 0 1px 2px rgb(0 0 0 / 0.35);
   --sombra-2: 0 16px 40px rgb(0 0 0 / 0.45);
-  --sombra-foco: 0 0 0 3px rgb(229 72 77 / 0.35);
+  --sombra-foco: 0 0 0 3px rgb(242 90 95 / 0.35);
 
   /* Layout */
   --ancho-max: 1180px;

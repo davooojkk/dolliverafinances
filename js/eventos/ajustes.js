@@ -27,6 +27,7 @@ import {
   exportarCsvGastos,
   guardarPlantillaFijo,
   guardarPlantillaIngreso,
+  importarBackupJson,
   moverCategoria,
   pedirConfirmarBorradoCategoria,
   pedirConfirmarBorradoPlantilla,
@@ -63,6 +64,7 @@ const ACCIONES = {
   ),
   'exportar-backup': () => exportarBackupJson(),
   'exportar-csv': () => exportarCsvGastos(),
+  'elegir-backup': () => document.getElementById('backup-archivo')?.click(),
   'abrir-modal-borrar-todo': () => abrirModalBorrarTodo(),
   'cerrar-modal-borrar-todo': () => cerrarModalBorrarTodo(),
 };
@@ -130,13 +132,35 @@ function manejarEnvio(evento) {
   if (formulario.id === 'form-borrar-todo') {
     evento.preventDefault();
     const texto = formulario.querySelector('#borrar-todo-confirmacion')?.value ?? '';
-    confirmarBorrarTodo(texto);
+    if (confirmarBorrarTodo(texto)) {
+      document.getElementById('contenido')?.focus({ preventScroll: true });
+    }
+  }
+}
+
+async function importarArchivoBackup(input) {
+  const archivo = input.files?.[0];
+  if (!archivo) return;
+
+  try {
+    const texto = await archivo.text();
+    importarBackupJson(texto);
+  } catch {
+    importarBackupJson('');
+  } finally {
+    input.value = '';
+    document.querySelector('[data-accion="elegir-backup"]')?.focus({ preventScroll: true });
   }
 }
 
 function manejarCambio(evento) {
   const objetivo = evento.target;
   if (!objetivo) return;
+
+  if (objetivo.id === 'backup-archivo') {
+    importarArchivoBackup(objetivo);
+    return;
+  }
 
   if (objetivo.id === 'ajuste-moneda-base') {
     cambiarMonedaBase(objetivo.value);

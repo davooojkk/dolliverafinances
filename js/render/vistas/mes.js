@@ -9,6 +9,7 @@ import { estadoVacio } from '../componentes/estado-vacio.js';
 import { destruirGraficoPresupuesto, montarGraficoPresupuesto } from '../componentes/grafico-presupuesto.js';
 import { renderPanelInversion } from '../componentes/panel-inversion.js';
 import { escaparHtml } from '../escapar.js';
+import { capturarFoco, restaurarFoco } from '../foco.js';
 import { formatearFecha, formatearMonto, formatearTasa } from '../formato.js';
 import { icono } from '../iconos.js';
 
@@ -241,6 +242,7 @@ function construirImprimible(estado, nombreMes) {
 
 export function renderVistaMes(contenedor, estado) {
   destruirGraficoPresupuesto();
+  const memoriaFoco = capturarFoco(contenedor);
 
   const { ajustes } = estado.datos;
   const clave = estado.ui.mes;
@@ -267,6 +269,7 @@ export function renderVistaMes(contenedor, estado) {
           })}
         </div>
       </section>`;
+    restaurarFoco(contenedor, memoriaFoco);
     return;
   }
 
@@ -289,6 +292,14 @@ export function renderVistaMes(contenedor, estado) {
         <div class="vista__acciones">
           <button type="button" class="boton boton--secundario" data-accion="imprimir-mes">
             ${icono('imprimir')}<span>Imprimir</span>
+          </button>
+          <button
+            type="button"
+            class="boton boton--peligro-fantasma"
+            data-accion="abrir-modal-eliminar-mes"
+            aria-label="Eliminar mes ${escaparHtml(nombreMes)}"
+          >
+            ${icono('basura')}<span>Eliminar mes</span>
           </button>
         </div>
       </header>
@@ -316,4 +327,6 @@ export function renderVistaMes(contenedor, estado) {
     const canvas = contenedor.querySelector('#grafico-presupuesto');
     montarGraficoPresupuesto(canvas, filas, monedaBase);
   }
+
+  restaurarFoco(contenedor, memoriaFoco);
 }
