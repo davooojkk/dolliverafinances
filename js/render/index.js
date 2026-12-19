@@ -4,6 +4,7 @@
  */
 
 import { renderAviso } from './avisos.js';
+import { renderModalGasto } from './componentes/modal-gasto.js';
 import { renderCabecera } from './shell.js';
 import { renderVista } from './vistas/index.js';
 
@@ -14,5 +15,6 @@ export function render(estado) {
   document.documentElement.dataset.tema = estado.datos.ajustes.tema;
   renderCabecera(estado);
   renderVista(estado);
+  renderModalGasto(estado);
   renderAviso(estado.ui.aviso);
 }

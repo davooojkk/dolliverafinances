@@ -96,3 +96,134 @@
 .nota-vista .icono {
   color: var(--acento);
 }
+
+/* Vista Mes: indicadores, gráfico y presupuesto */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: var(--esp-3);
+}
+
+.indicador {
+  display: grid;
+  align-content: start;
+  gap: var(--esp-1);
+  min-width: 0;
+  padding: var(--esp-4);
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-1);
+}
+
+.indicador__etiqueta {
+  color: var(--texto-suave);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-medio);
+}
+
+.indicador__valor {
+  font-size: var(--texto-md);
+  font-weight: var(--peso-semi);
+  overflow-wrap: anywhere;
+}
+
+.indicador__valor--positivo {
+  color: var(--positivo);
+}
+
+.indicador__valor--negativo {
+  color: var(--negativo);
+}
+
+.indicador__detalle {
+  color: var(--texto-tenue);
+  font-size: var(--texto-2xs);
+  line-height: 1.4;
+  max-width: none;
+}
+
+.mes-paneles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-4);
+}
+
+@media (min-width: 1020px) {
+  .mes-paneles {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+    align-items: start;
+  }
+}
+
+.panel-grafico,
+.panel-tabla {
+  display: grid;
+  align-content: start;
+  gap: var(--esp-4);
+  min-width: 0;
+  padding: var(--esp-5);
+}
+
+.panel-grafico .panel__titulo,
+.panel-tabla .panel__titulo {
+  margin-bottom: 0;
+}
+
+.panel-tabla .tabla-envoltura {
+  margin-inline: calc(-1 * var(--esp-2));
+}
+
+.panel-tabla .tabla th,
+.panel-tabla .tabla td {
+  padding: var(--esp-2) var(--esp-3);
+}
+
+.panel-tabla .tabla thead th {
+  white-space: normal;
+}
+
+.grafico-presupuesto {
+  position: relative;
+  height: 300px;
+}
+
+.grafico-vacio {
+  padding: var(--esp-5) 0;
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.nota-alerta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--negativo);
+  font-size: var(--texto-xs);
+}
+
+/* Vista Gastos: filtros y resumen */
+.filtros-gastos {
+  padding: var(--esp-4);
+}
+
+.filtros-gastos__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: var(--esp-3);
+}
+
+.gastos-resumen {
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+  max-width: none;
+}
+
+.gastos-resumen .cifra {
+  color: var(--texto);
+}
+
+/* Vista imprimible: solo visible al imprimir */
+.imprimible {
+  display: none;
+}

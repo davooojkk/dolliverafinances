@@ -41,6 +41,18 @@ export function formatearTasa(valor) {
   return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 4 }).format(valor);
 }
 
+/** Formatea una fecha `YYYY-MM-DD` como texto local corto (`dd/mm/aaaa`). */
+export function formatearFecha(iso) {
+  if (!iso) return '—';
+  const [anio, mes, dia] = String(iso).split('-').map(Number);
+  if (!anio || !mes || !dia) return String(iso);
+  return new Intl.DateTimeFormat(LOCALE, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(anio, mes - 1, dia));
+}
+
 /** Formatea una fecha y hora ISO como texto local corto. */
 export function formatearFechaHora(iso) {
   const fecha = new Date(iso);

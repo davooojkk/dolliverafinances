@@ -40,9 +40,11 @@ js/
   render/           único dueño de escribir el DOM
   util/             fechas e identificadores
 icons/              iconos SVG de la marca
+vendor/             Chart.js local (versión fijada)
 ```
 
 ## Estado del desarrollo
 
-En construcción por hitos (fundamentos → gastos/mes → ingresos → fijos/ajustes → historial).
-La rama `main` conserva la versión publicada anterior; el desarrollo avanza en `dev`.
+En construcción por hitos: fundamentos y gastos/mes completos; siguen ingresos/inversión,
+fijos/ajustes e historial. La rama `main` conserva la versión publicada anterior; el
+desarrollo avanza en `dev`.

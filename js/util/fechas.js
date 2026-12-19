@@ -22,6 +22,21 @@ export function esClaveMesValida(clave) {
   return typeof clave === 'string' && PATRON_CLAVE_MES.test(clave);
 }
 
+/** Indica si una fecha `YYYY-MM-DD` existe en el calendario. */
+export function esFechaValida(fecha) {
+  if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return false;
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const fechaObjeto = new Date(anio, mes - 1, dia);
+  return fechaObjeto.getFullYear() === anio
+    && fechaObjeto.getMonth() === mes - 1
+    && fechaObjeto.getDate() === dia;
+}
+
+/** Clave `YYYY-MM` de una fecha ISO válida, o `null` si la fecha no es válida. */
+export function claveMesDeFecha(fecha) {
+  return esFechaValida(fecha) ? fecha.slice(0, 7) : null;
+}
+
 /** Separa una clave de mes en `{ anio, mes }` (mes 1-12). Null si es inválida. */
 export function partesMes(clave) {
   if (!esClaveMesValida(clave)) return null;
