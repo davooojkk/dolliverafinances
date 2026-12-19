@@ -7,6 +7,7 @@ import { montoParaInput } from '../../util/montos.js';
 import { etiquetaMes } from '../../util/fechas.js';
 import { estadoVacio } from '../componentes/estado-vacio.js';
 import { destruirGraficoPresupuesto, montarGraficoPresupuesto } from '../componentes/grafico-presupuesto.js';
+import { renderPanelInversion } from '../componentes/panel-inversion.js';
 import { escaparHtml } from '../escapar.js';
 import { formatearFecha, formatearMonto, formatearTasa } from '../formato.js';
 import { icono } from '../iconos.js';
@@ -260,8 +261,9 @@ export function renderVistaMes(contenedor, estado) {
           ${estadoVacio({
             icono: 'mes',
             titulo: `Sin datos en ${nombreMes}`,
-            detalle: 'Cargá el primer gasto del mes para ver los indicadores, el presupuesto por categoría y el avance de la inversión.',
-            acciones: botonNuevoGasto(),
+            detalle: 'Cargá el primer gasto o ingreso del mes para ver los indicadores, el presupuesto por categoría y el avance de la inversión.',
+            acciones: `${botonNuevoGasto()}
+              <button type="button" class="boton boton--secundario" data-accion="cambiar-vista" data-vista="ingresos">Cargar ingresos</button>`,
           })}
         </div>
       </section>`;
@@ -292,6 +294,8 @@ export function renderVistaMes(contenedor, estado) {
       </header>
 
       ${bloqueIndicadores(indicadores, monedaBase)}
+
+      ${renderPanelInversion(estado)}
 
       <div class="mes-paneles">
         <section class="tarjeta panel-grafico" aria-labelledby="titulo-grafico">

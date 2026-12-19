@@ -3,6 +3,7 @@
  * Hito 1: verificación de persistencia. La edición se habilita en el Hito 4.
  */
 
+import { montoParaInput } from '../../util/montos.js';
 import { etiquetaMes, partesMes } from '../../util/fechas.js';
 import { escaparHtml } from '../escapar.js';
 import { formatearFechaHora, formatearMonto, formatearTasa } from '../formato.js';
@@ -21,6 +22,38 @@ function textoRegla(regla, monedaBase) {
     return `${formatearTasa(regla.valor)} % de los ingresos recurrentes`;
   }
   return `${formatearMonto(regla.valor, monedaBase)} por mes`;
+}
+
+function formularioReglaGlobal(ajustes) {
+  const regla = ajustes.reglaInversion;
+  const esFijo = regla.tipo === 'fijo';
+  const valor = esFijo ? montoParaInput(regla.valor) : formatearTasa(regla.valor);
+  const monedaBase = escaparHtml(ajustes.monedaBase);
+
+  return `
+    <form class="form-regla" id="form-regla-global" novalidate>
+      <div class="campo campo--compacto">
+        <label class="campo__etiqueta" for="regla-global-tipo">Tipo de regla</label>
+        <select class="entrada" id="regla-global-tipo">
+          <option value="porcentaje"${esFijo ? '' : ' selected'}>Porcentaje de ingresos recurrentes</option>
+          <option value="fijo"${esFijo ? ' selected' : ''}>Monto fijo mensual</option>
+        </select>
+      </div>
+      <div class="campo campo--compacto">
+        <label class="campo__etiqueta" for="regla-global-valor">Valor <span id="regla-global-unidad">(${esFijo ? monedaBase : '%'})</span></label>
+        <input
+          class="entrada entrada--monto"
+          id="regla-global-valor"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="${esFijo ? '0,00' : '0'}"
+          value="${escaparHtml(valor)}"
+        />
+      </div>
+      <button type="submit" class="boton boton--secundario boton--sm">Guardar regla</button>
+    </form>
+    <p class="panel__detalle">Regla global vigente: ${escaparHtml(textoRegla(regla, ajustes.monedaBase))}. Cada mes puede pisarla con su propia regla.</p>`;
 }
 
 export function renderVistaAjustes(contenedor, estado) {
@@ -78,9 +111,7 @@ export function renderVistaAjustes(contenedor, estado) {
       <div class="paneles">
         ${tarjeta('Moneda base y monedas', monedasTexto)}
         ${tarjeta('Categorías', categoriasTexto)}
-        ${tarjeta('Regla de inversión', `
-          <p class="panel__dato">${escaparHtml(textoRegla(ajustes.reglaInversion, ajustes.monedaBase))}</p>
-          <p class="panel__detalle">Cada mes puede pisarla con su propia regla.</p>`)}
+        ${tarjeta('Regla de inversión', formularioReglaGlobal(ajustes))}
         ${tarjeta('Cotizaciones guardadas', `
           <ul class="cifra-lista">${tasas}</ul>
           <p class="panel__detalle">${escaparHtml(actualizado)}</p>`)}

@@ -3,7 +3,7 @@
  * Flujo: acción → (cálculos + storage) → estado → notifica → render.
  */
 
-import { MONEDA_TASAS, VISTAS, VISTA_INICIAL } from './config.js';
+import { MONEDA_TASAS, TIPOS_REGLA_INVERSION, VISTAS, VISTA_INICIAL } from './config.js';
 import {
   filasPresupuesto,
   totalDiferencia,
@@ -21,7 +21,11 @@ import { cargarEstado, guardarEstado } from './storage/almacen.js';
 import { crearMes } from './storage/esquema.js';
 import { claveMesDeFecha, esClaveMesValida, esFechaValida, mesActual } from './util/fechas.js';
 import { crearId } from './util/id.js';
-import { centavosDesdeTexto, tasaDesdeTexto } from './util/montos.js';
+import {
+  centavosDesdeTexto,
+  numeroNoNegativoDesdeTexto,
+  tasaDesdeTexto,
+} from './util/montos.js';
 
 const DURACION_AVISO = 4500;
 const DURACION_AVISO_UNDO = 8000;
@@ -38,7 +42,7 @@ let estado = null;
 const suscriptores = new Set();
 let secuenciaAvisos = 0;
 let temporizadorAviso = null;
-/** @type {{ clave: string, gasto: object, indice: number }|null} */
+/** @type {{ clave: string, coleccion: string, item: object, indice: number, etiqueta: string }|null} */
 let ultimoBorrado = null;
 
 function notificar() {
@@ -63,15 +67,18 @@ function construirDerivado(datos, ui) {
     ajustes,
   );
   const filas = filasPresupuesto(mes, ajustes);
-  const conMontoBase = (lista) => lista.map((gasto) => ({
-    ...gasto,
-    montoBase: montoEnBase(gasto, ajustes),
+  const indicadores = indicadoresMes(mes, ajustes);
+  const conMontoBase = (lista) => lista.map((movimiento) => ({
+    ...movimiento,
+    montoBase: montoEnBase(movimiento, ajustes),
   }));
+  const recurrentes = conMontoBase(mes?.ingresosRecurrentes ?? []);
+  const extras = conMontoBase(mes?.ingresosExtra ?? []);
 
   return {
     mes: {
       existe: Boolean(mes),
-      indicadores: indicadoresMes(mes, ajustes),
+      indicadores,
       filas,
       totales: {
         presupuesto: totalPresupuesto(filas),
@@ -84,6 +91,14 @@ function construirDerivado(datos, ui) {
       cantidadTotal: gastosMes.length,
       filtrados: conMontoBase(filtrados),
       totalBase: totalGastosEnBase(filtrados, ajustes),
+    },
+    ingresos: {
+      existe: Boolean(mes),
+      recurrentes,
+      extras,
+      totalRecurrente: indicadores.ingresosRecurrentes,
+      totalExtra: indicadores.ingresosExtra,
+      total: indicadores.ingresos,
     },
   };
 }
@@ -124,6 +139,7 @@ export function iniciarApp() {
       aviso: null,
       modal: null,
       confirmarBorrado: null,
+      confirmarBorradoIngreso: null,
       filtrosGastos: { ...FILTROS_GASTOS_INICIALES },
     },
   };
@@ -217,7 +233,13 @@ export function cambiarVista(vista) {
 
   estado = {
     ...estado,
-    ui: { ...estado.ui, vista, modal: null, confirmarBorrado: null },
+    ui: {
+      ...estado.ui,
+      vista,
+      modal: null,
+      confirmarBorrado: null,
+      confirmarBorradoIngreso: null,
+    },
   };
   notificar();
 }
@@ -228,7 +250,13 @@ export function cambiarMes(clave) {
 
   estado = {
     ...estado,
-    ui: { ...estado.ui, mes: clave, modal: null, confirmarBorrado: null },
+    ui: {
+      ...estado.ui,
+      mes: clave,
+      modal: null,
+      confirmarBorrado: null,
+      confirmarBorradoIngreso: null,
+    },
   };
   notificar();
 }
@@ -267,6 +295,7 @@ export function abrirModalGasto({ modo = 'crear', id = null } = {}) {
         ...estado.ui,
         modal: { tipo: 'gasto', modo: 'editar', id, errores: {} },
         confirmarBorrado: null,
+        confirmarBorradoIngreso: null,
       },
     };
   } else {
@@ -276,6 +305,7 @@ export function abrirModalGasto({ modo = 'crear', id = null } = {}) {
         ...estado.ui,
         modal: { tipo: 'gasto', modo: 'crear', id: null, errores: {} },
         confirmarBorrado: null,
+        confirmarBorradoIngreso: null,
       },
     };
   }
@@ -292,20 +322,16 @@ export function cerrarModalGasto() {
 }
 
 /**
- * Valida y normaliza los campos del formulario de gasto.
+ * Valida los campos comunes a gastos e ingresos: fecha, monto, moneda y tasas.
  * @param {object} campos Valores crudos del formulario.
  * @param {object} ajustes Ajustes vigentes.
- * @param {object|null} existente Gasto en edición, si lo hay.
+ * @param {object|null} existente Movimiento en edición, si lo hay.
  */
-function validarGasto(campos, ajustes, existente) {
+function validarBaseMovimiento(campos, ajustes, existente) {
   const errores = {};
 
   const fecha = String(campos?.fecha ?? '').trim();
   if (!esFechaValida(fecha)) errores.fecha = 'Elegí una fecha válida.';
-
-  const descripcion = String(campos?.descripcion ?? '').trim().replace(/\s+/g, ' ');
-  if (!descripcion) errores.descripcion = 'Escribí una descripción.';
-  else if (descripcion.length > 120) errores.descripcion = 'La descripción admite hasta 120 caracteres.';
 
   const monto = centavosDesdeTexto(campos?.monto);
   if (!Number.isFinite(monto) || monto <= 0) {
@@ -316,12 +342,6 @@ function validarGasto(campos, ajustes, existente) {
   const monedaHabilitada = ajustes.monedas.some((item) => item.activa && item.codigo === moneda)
     || (existente && existente.moneda === moneda);
   if (!monedaHabilitada) errores.moneda = 'Elegí una moneda activa.';
-
-  const categoriaId = String(campos?.categoriaId ?? '');
-  const categoria = ajustes.categorias.find((item) => item.id === categoriaId);
-  const categoriaPermitida = Boolean(categoria)
-    && (!categoria.archivada || (existente && existente.categoriaId === categoriaId));
-  if (!categoriaPermitida) errores.categoriaId = 'Elegí una categoría activa.';
 
   let tasas;
   if (moneda === ajustes.monedaBase) {
@@ -359,9 +379,31 @@ function validarGasto(campos, ajustes, existente) {
     }
   }
 
+  return { errores, datos: { fecha, monto, moneda, tasas } };
+}
+
+/**
+ * Valida y normaliza los campos del formulario de gasto.
+ * @param {object} campos Valores crudos del formulario.
+ * @param {object} ajustes Ajustes vigentes.
+ * @param {object|null} existente Gasto en edición, si lo hay.
+ */
+function validarGasto(campos, ajustes, existente) {
+  const { errores, datos } = validarBaseMovimiento(campos, ajustes, existente);
+
+  const descripcion = String(campos?.descripcion ?? '').trim().replace(/\s+/g, ' ');
+  if (!descripcion) errores.descripcion = 'Escribí una descripción.';
+  else if (descripcion.length > 120) errores.descripcion = 'La descripción admite hasta 120 caracteres.';
+
+  const categoriaId = String(campos?.categoriaId ?? '');
+  const categoria = ajustes.categorias.find((item) => item.id === categoriaId);
+  const categoriaPermitida = Boolean(categoria)
+    && (!categoria.archivada || (existente && existente.categoriaId === categoriaId));
+  if (!categoriaPermitida) errores.categoriaId = 'Elegí una categoría activa.';
+
   return {
     errores,
-    datosGasto: { fecha, descripcion, monto, moneda, tasas, categoriaId },
+    datosGasto: { ...datos, descripcion, categoriaId },
   };
 }
 
@@ -465,6 +507,7 @@ export function guardarGasto(campos) {
     mes: claveDestino,
     modal: null,
     confirmarBorrado: null,
+    confirmarBorradoIngreso: null,
   });
   if (!guardado) return false;
 
@@ -518,7 +561,7 @@ export function confirmarEliminarGasto(id) {
 
   if (!reemplazarDatos(siguientes, { confirmarBorrado: null })) return false;
 
-  ultimoBorrado = { clave, gasto, indice };
+  ultimoBorrado = { clave, coleccion: 'gastos', item: gasto, indice, etiqueta: 'Gasto' };
   avisar(
     'Gasto eliminado.',
     'info',
@@ -528,8 +571,8 @@ export function confirmarEliminarGasto(id) {
   return true;
 }
 
-/** Restaura el último gasto eliminado en su mes y posición originales. */
-export function deshacerEliminarGasto() {
+/** Restaura el último movimiento eliminado (gasto o ingreso) en su mes y posición originales. */
+export function deshacerEliminar() {
   if (!estado) return;
 
   if (!ultimoBorrado) {
@@ -537,7 +580,7 @@ export function deshacerEliminarGasto() {
     return;
   }
 
-  const { clave, gasto, indice } = ultimoBorrado;
+  const { clave, coleccion, item, indice, etiqueta } = ultimoBorrado;
   const mes = estado.datos.meses[clave];
 
   if (!mes) {
@@ -546,22 +589,24 @@ export function deshacerEliminarGasto() {
     return;
   }
 
-  if (mes.gastos.some((item) => item.id === gasto.id)) {
+  const lista = mes[coleccion] ?? [];
+
+  if (lista.some((elemento) => elemento.id === item.id)) {
     ultimoBorrado = null;
     descartarAviso();
     return;
   }
 
-  const gastos = [...mes.gastos];
-  gastos.splice(Math.min(Math.max(0, indice), gastos.length), 0, gasto);
+  const actualizada = [...lista];
+  actualizada.splice(Math.min(Math.max(0, indice), actualizada.length), 0, item);
 
   const siguientes = {
     ...estado.datos,
-    meses: { ...estado.datos.meses, [clave]: { ...mes, gastos } },
+    meses: { ...estado.datos.meses, [clave]: { ...mes, [coleccion]: actualizada } },
   };
 
   ultimoBorrado = null;
-  if (reemplazarDatos(siguientes)) avisar('Gasto restaurado.', 'exito');
+  if (reemplazarDatos(siguientes)) avisar(`${etiqueta} restaurado.`, 'exito');
 }
 
 /**
@@ -627,4 +672,405 @@ export function actualizarPresupuesto(categoriaId, valorTexto) {
   };
 
   return reemplazarDatos(siguientes);
+}
+
+/* ------------------------------------------------------------------ */
+/* Ingresos: recurrentes y extra                                      */
+/* ------------------------------------------------------------------ */
+
+function coleccionIngreso(clase) {
+  return clase === 'recurrente' ? 'ingresosRecurrentes' : 'ingresosExtra';
+}
+
+/** Abre el modal de ingreso (recurrente o extra) en modo creación o edición. */
+export function abrirModalIngreso({ modo = 'crear', clase = 'extra', id = null } = {}) {
+  if (!estado) return;
+
+  const tipoClase = clase === 'recurrente' ? 'recurrente' : 'extra';
+
+  if (modo === 'editar') {
+    const lista = estado.datos.meses[estado.ui.mes]?.[coleccionIngreso(tipoClase)] ?? [];
+    const ingreso = lista.find((item) => item.id === id);
+    if (!ingreso) {
+      avisar('El ingreso ya no existe.', 'error');
+      return;
+    }
+    estado = {
+      ...estado,
+      ui: {
+        ...estado.ui,
+        modal: { tipo: 'ingreso', clase: tipoClase, modo: 'editar', id, errores: {} },
+        confirmarBorrado: null,
+        confirmarBorradoIngreso: null,
+      },
+    };
+  } else {
+    estado = {
+      ...estado,
+      ui: {
+        ...estado.ui,
+        modal: { tipo: 'ingreso', clase: tipoClase, modo: 'crear', id: null, errores: {} },
+        confirmarBorrado: null,
+        confirmarBorradoIngreso: null,
+      },
+    };
+  }
+
+  notificar();
+}
+
+/** Cierra el modal de ingreso sin guardar. */
+export function cerrarModalIngreso() {
+  if (!estado?.ui.modal || estado.ui.modal.tipo !== 'ingreso') return;
+
+  estado = { ...estado, ui: { ...estado.ui, modal: null } };
+  notificar();
+}
+
+function validarIngreso(campos, ajustes, existente, clase) {
+  const { errores, datos } = validarBaseMovimiento(campos, ajustes, existente);
+
+  if (clase === 'recurrente') {
+    const nombre = String(campos?.nombre ?? '').trim().replace(/\s+/g, ' ');
+    if (!nombre) errores.nombre = 'Escribí un nombre.';
+    else if (nombre.length > 120) errores.nombre = 'El nombre admite hasta 120 caracteres.';
+    return { errores, datosIngreso: { ...datos, nombre } };
+  }
+
+  const descripcion = String(campos?.descripcion ?? '').trim().replace(/\s+/g, ' ');
+  if (!descripcion) errores.descripcion = 'Escribí una descripción.';
+  else if (descripcion.length > 120) errores.descripcion = 'La descripción admite hasta 120 caracteres.';
+  return { errores, datosIngreso: { ...datos, descripcion } };
+}
+
+/**
+ * Guarda el modal de ingreso abierto (alta o edición).
+ * @param {{ fecha: string, nombre?: string, descripcion?: string, monto: string, moneda: string, tasas?: Record<string,string> }} campos
+ * @returns {boolean} `true` si se guardó.
+ */
+export function guardarIngreso(campos) {
+  if (!estado?.ui.modal || estado.ui.modal.tipo !== 'ingreso') return false;
+
+  const modal = estado.ui.modal;
+  const { datos } = estado;
+  const { ajustes } = datos;
+  const claveOrigen = estado.ui.mes;
+  const coleccion = coleccionIngreso(modal.clase);
+
+  const existente = modal.modo === 'editar'
+    ? datos.meses[claveOrigen]?.[coleccion]?.find((item) => item.id === modal.id) ?? null
+    : null;
+
+  if (modal.modo === 'editar' && !existente) {
+    avisar('El ingreso ya no existe.', 'error');
+    return false;
+  }
+
+  const { errores, datosIngreso } = validarIngreso(campos, ajustes, existente, modal.clase);
+  if (Object.keys(errores).length > 0) {
+    estado = { ...estado, ui: { ...estado.ui, modal: { ...modal, errores } } };
+    notificar();
+    return false;
+  }
+
+  const claveDestino = claveMesDeFecha(datosIngreso.fecha);
+  let siguientes;
+
+  if (modal.modo === 'crear') {
+    const conMes = conMesCreado(datos, claveDestino);
+    const mes = conMes.meses[claveDestino];
+    const nuevo = { id: crearId(), ...datosIngreso };
+
+    siguientes = {
+      ...conMes,
+      meses: {
+        ...conMes.meses,
+        [claveDestino]: { ...mes, [coleccion]: [...(mes[coleccion] ?? []), nuevo] },
+      },
+    };
+  } else {
+    const mesOrigen = datos.meses[claveOrigen];
+    const editado = { ...existente, ...datosIngreso };
+
+    if (claveDestino === claveOrigen) {
+      siguientes = {
+        ...datos,
+        meses: {
+          ...datos.meses,
+          [claveOrigen]: {
+            ...mesOrigen,
+            [coleccion]: (mesOrigen[coleccion] ?? []).map((item) => (
+              item.id === editado.id ? editado : item
+            )),
+          },
+        },
+      };
+    } else {
+      const sinIngreso = {
+        ...datos,
+        meses: {
+          ...datos.meses,
+          [claveOrigen]: {
+            ...mesOrigen,
+            [coleccion]: (mesOrigen[coleccion] ?? []).filter((item) => item.id !== editado.id),
+          },
+        },
+      };
+      const conDestino = conMesCreado(sinIngreso, claveDestino);
+      const mesDestino = conDestino.meses[claveDestino];
+
+      siguientes = {
+        ...conDestino,
+        meses: {
+          ...conDestino.meses,
+          [claveDestino]: {
+            ...mesDestino,
+            [coleccion]: [...(mesDestino[coleccion] ?? []), editado],
+          },
+        },
+      };
+    }
+  }
+
+  const guardado = reemplazarDatos(siguientes, {
+    mes: claveDestino,
+    modal: null,
+    confirmarBorrado: null,
+    confirmarBorradoIngreso: null,
+  });
+  if (!guardado) return false;
+
+  const etiqueta = modal.clase === 'recurrente' ? 'Ingreso recurrente' : 'Ingreso extra';
+  avisar(modal.modo === 'crear' ? `${etiqueta} agregado.` : 'Ingreso actualizado.', 'exito');
+  return true;
+}
+
+/** Pide confirmación integrada para eliminar un ingreso del mes activo. */
+export function pedirConfirmarBorradoIngreso(clase, id) {
+  if (!estado) return;
+
+  const tipoClase = clase === 'recurrente' ? 'recurrente' : 'extra';
+  const lista = estado.datos.meses[estado.ui.mes]?.[coleccionIngreso(tipoClase)] ?? [];
+  if (!lista.some((ingreso) => ingreso.id === id)) return;
+
+  estado = { ...estado, ui: { ...estado.ui, confirmarBorradoIngreso: { clase: tipoClase, id } } };
+  notificar();
+}
+
+/** Cancela la confirmación de borrado de un ingreso. */
+export function cancelarConfirmarBorradoIngreso() {
+  if (!estado?.ui.confirmarBorradoIngreso) return;
+
+  estado = { ...estado, ui: { ...estado.ui, confirmarBorradoIngreso: null } };
+  notificar();
+}
+
+/**
+ * Elimina el ingreso confirmado y guarda una copia para deshacer.
+ * @returns {boolean}
+ */
+export function confirmarEliminarIngreso(clase, id) {
+  if (!estado) return false;
+
+  const tipoClase = clase === 'recurrente' ? 'recurrente' : 'extra';
+  const coleccion = coleccionIngreso(tipoClase);
+  const clave = estado.ui.mes;
+  const mes = estado.datos.meses[clave];
+  const lista = mes?.[coleccion] ?? [];
+  const indice = lista.findIndex((ingreso) => ingreso.id === id);
+
+  if (indice < 0) {
+    avisar('El ingreso ya no existe.', 'error');
+    return false;
+  }
+
+  const ingreso = lista[indice];
+  const siguientes = {
+    ...estado.datos,
+    meses: {
+      ...estado.datos.meses,
+      [clave]: { ...mes, [coleccion]: lista.filter((item) => item.id !== id) },
+    },
+  };
+
+  if (!reemplazarDatos(siguientes, { confirmarBorradoIngreso: null })) return false;
+
+  ultimoBorrado = { clave, coleccion, item: ingreso, indice, etiqueta: 'Ingreso' };
+  avisar(
+    'Ingreso eliminado.',
+    'info',
+    { etiqueta: 'Deshacer', accion: 'deshacer-eliminar-ingreso' },
+    DURACION_AVISO_UNDO,
+  );
+  return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Inversión: regla global, override por mes e invertido manual       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Guarda la regla de inversión global desde Ajustes.
+ * @param {'porcentaje'|'fijo'} tipo
+ * @param {string} valorTexto
+ * @returns {boolean}
+ */
+export function guardarReglaInversionGlobal(tipo, valorTexto) {
+  if (!estado) return false;
+
+  if (!TIPOS_REGLA_INVERSION.includes(tipo)) {
+    avisar('Elegí un tipo de regla válido.', 'error');
+    return false;
+  }
+
+  let valor;
+  if (tipo === 'fijo') {
+    valor = centavosDesdeTexto(valorTexto);
+    if (!Number.isFinite(valor) || valor < 0) {
+      avisar('El monto fijo tiene que ser un número mayor o igual a cero.', 'error');
+      return false;
+    }
+  } else {
+    valor = numeroNoNegativoDesdeTexto(valorTexto);
+    if (!Number.isFinite(valor)) {
+      avisar('El porcentaje tiene que ser un número mayor o igual a cero.', 'error');
+      return false;
+    }
+  }
+
+  const actual = estado.datos.ajustes.reglaInversion;
+  if (actual?.tipo === tipo && actual?.valor === valor) return false;
+
+  const guardado = actualizarDatos((datos) => ({
+    ...datos,
+    ajustes: { ...datos.ajustes, reglaInversion: { tipo, valor } },
+  }));
+  if (guardado) avisar('Regla de inversión global actualizada.', 'exito');
+  return guardado;
+}
+
+/**
+ * Elige la regla del mes activo: `global` quita el override; `porcentaje` o `fijo` lo crean.
+ * @param {'global'|'porcentaje'|'fijo'} modo
+ * @returns {boolean}
+ */
+export function establecerTipoReglaMes(modo) {
+  if (!estado) return false;
+  if (!['global', 'porcentaje', 'fijo'].includes(modo)) return false;
+
+  const clave = estado.ui.mes;
+  const mesActualGuardado = estado.datos.meses[clave];
+
+  if (modo === 'global') {
+    if (!mesActualGuardado || mesActualGuardado.inversion.reglaOverride === null) return false;
+    return reemplazarDatos({
+      ...estado.datos,
+      meses: {
+        ...estado.datos.meses,
+        [clave]: {
+          ...mesActualGuardado,
+          inversion: { ...mesActualGuardado.inversion, reglaOverride: null },
+        },
+      },
+    });
+  }
+
+  const conMes = conMesCreado(estado.datos, clave);
+  const mes = conMes.meses[clave];
+  const overrideActual = mes.inversion.reglaOverride;
+  const global = estado.datos.ajustes.reglaInversion;
+
+  let valor = 0;
+  if (overrideActual?.tipo === modo) valor = overrideActual.valor;
+  else if (global?.tipo === modo) valor = global.valor;
+
+  if (overrideActual?.tipo === modo && overrideActual.valor === valor) return false;
+
+  const siguientes = {
+    ...conMes,
+    meses: {
+      ...conMes.meses,
+      [clave]: {
+        ...mes,
+        inversion: { ...mes.inversion, reglaOverride: { tipo: modo, valor } },
+      },
+    },
+  };
+
+  return reemplazarDatos(siguientes);
+}
+
+/**
+ * Actualiza el valor de la regla override del mes activo.
+ * @param {string} valorTexto
+ * @returns {boolean}
+ */
+export function actualizarValorReglaMes(valorTexto) {
+  if (!estado) return false;
+
+  const clave = estado.ui.mes;
+  const mes = estado.datos.meses[clave];
+  const override = mes?.inversion.reglaOverride;
+
+  if (!mes || !override) return false;
+
+  let valor;
+  if (override.tipo === 'fijo') {
+    valor = centavosDesdeTexto(valorTexto);
+    if (!Number.isFinite(valor) || valor < 0) {
+      avisar('El monto fijo tiene que ser un número mayor o igual a cero.', 'error');
+      return false;
+    }
+  } else {
+    valor = numeroNoNegativoDesdeTexto(valorTexto);
+    if (!Number.isFinite(valor)) {
+      avisar('El porcentaje tiene que ser un número mayor o igual a cero.', 'error');
+      return false;
+    }
+  }
+
+  if (override.valor === valor) return false;
+
+  return reemplazarDatos({
+    ...estado.datos,
+    meses: {
+      ...estado.datos.meses,
+      [clave]: {
+        ...mes,
+        inversion: { ...mes.inversion, reglaOverride: { ...override, valor } },
+      },
+    },
+  });
+}
+
+/**
+ * Actualiza el monto invertido manualmente en el mes activo (moneda base).
+ * @param {string} valorTexto
+ * @returns {boolean}
+ */
+export function actualizarInvertidoMes(valorTexto) {
+  if (!estado) return false;
+
+  const clave = estado.ui.mes;
+  const mes = estado.datos.meses[clave];
+  if (!mes) return false;
+
+  const valor = centavosDesdeTexto(valorTexto);
+  if (!Number.isFinite(valor) || valor < 0) {
+    avisar('El monto invertido tiene que ser un número mayor o igual a cero.', 'error');
+    return false;
+  }
+
+  if ((mes.inversion.invertido ?? 0) === valor) return false;
+
+  return reemplazarDatos({
+    ...estado.datos,
+    meses: {
+      ...estado.datos.meses,
+      [clave]: {
+        ...mes,
+        inversion: { ...mes.inversion, invertido: valor },
+      },
+    },
+  });
 }

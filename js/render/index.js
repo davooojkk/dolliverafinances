@@ -5,6 +5,7 @@
 
 import { renderAviso } from './avisos.js';
 import { renderModalGasto } from './componentes/modal-gasto.js';
+import { renderModalIngreso } from './componentes/modal-ingreso.js';
 import { renderCabecera } from './shell.js';
 import { renderVista } from './vistas/index.js';
 
@@ -16,5 +17,6 @@ export function render(estado) {
   renderCabecera(estado);
   renderVista(estado);
   renderModalGasto(estado);
+  renderModalIngreso(estado);
   renderAviso(estado.ui.aviso);
 }

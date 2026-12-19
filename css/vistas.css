@@ -34,6 +34,12 @@
   font-size: var(--texto-sm);
 }
 
+.vista__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
 /* Ajustes: resumen en tarjetas */
 .paneles {
   display: grid;
@@ -223,7 +229,72 @@
   color: var(--texto);
 }
 
-/* Vista imprimible: solo visible al imprimir */
+/* Vista Imprimible: solo visible al imprimir */
 .imprimible {
   display: none;
+}
+
+/* Vista Ingresos: totales, bloques recurrentes/extra e inversión */
+.indicadores--ingresos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.panel-ingresos {
+  padding: var(--esp-5);
+}
+
+.panel-ingresos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+}
+
+.panel-ingresos__cabecera .panel__titulo {
+  margin-bottom: 0;
+}
+
+.panel-ingresos .tabla-envoltura {
+  margin-inline: calc(-1 * var(--esp-2));
+}
+
+/* Panel de inversión del mes y regla global */
+.panel-inversion {
+  display: grid;
+  gap: var(--esp-4);
+  padding: var(--esp-5);
+}
+
+.inversion-controles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--esp-3);
+  align-items: end;
+}
+
+.inversion-resumen {
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+  max-width: none;
+}
+
+.inversion-resumen .cifra {
+  color: var(--texto);
+}
+
+.inversion-resumen .texto-negativo {
+  color: var(--negativo);
+}
+
+.form-regla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--esp-3);
+  align-items: end;
+}
+
+.form-regla .boton {
+  justify-self: start;
 }

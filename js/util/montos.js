@@ -58,3 +58,15 @@ export function tasaDesdeTexto(valor) {
   const numero = Number(texto);
   return Number.isFinite(numero) && numero > 0 ? numero : NaN;
 }
+
+/**
+ * Convierte el texto de un número no negativo (por ejemplo un porcentaje).
+ * Acepta coma o punto decimal. Devuelve `NaN` si no es válido.
+ */
+export function numeroNoNegativoDesdeTexto(valor) {
+  if (typeof valor === 'number') return Number.isFinite(valor) && valor >= 0 ? valor : NaN;
+  const texto = String(valor ?? '').trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(texto)) return NaN;
+  const numero = Number(texto);
+  return Number.isFinite(numero) && numero >= 0 ? numero : NaN;
+}

@@ -11,7 +11,7 @@ import {
   cancelarConfirmarBorrado,
   cerrarModalGasto,
   confirmarEliminarGasto,
-  deshacerEliminarGasto,
+  deshacerEliminar,
   guardarGasto,
   obtenerEstado,
   pedirConfirmarBorrado,
@@ -24,7 +24,7 @@ const ACCIONES = {
   'cancelar-confirmar-borrado': () => cancelarConfirmarBorrado(),
   'confirmar-eliminar-gasto': (objetivo) => confirmarEliminarGasto(objetivo.dataset.id),
   'cerrar-modal-gasto': () => cerrarModalGasto(),
-  'deshacer-eliminar-gasto': () => deshacerEliminarGasto(),
+  'deshacer-eliminar-gasto': () => deshacerEliminar(),
   'imprimir-mes': () => window.print(),
 };
 
