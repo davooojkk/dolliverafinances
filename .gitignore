@@ -1,0 +1,16 @@
+# Planificación interna (no se versiona)
+plan/
+
+# Dependencias y tooling
+node_modules/
+.vscode/
+.idea/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporales
+*.log
+*.tmp
