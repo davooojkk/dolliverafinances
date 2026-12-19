@@ -115,7 +115,7 @@ function bloqueFijos(estado, monedaBase) {
       <div class="panel-ingresos__cabecera">
         <div>
           <h2 class="panel__titulo" id="titulo-fijos-mes">Gastos fijos del mes</h2>
-          <p class="panel__detalle">Se cuentan siempre en los indicadores del mes, estén pagados o impagos. Los impagos pasan a pendientes al mes siguiente.</p>
+          <p class="panel__detalle">Se cuentan siempre en los indicadores del mes, estén pagados o impagos. Los impagos pasan a pendientes del siguiente mes con datos.</p>
         </div>
         <button type="button" class="boton boton--secundario boton--sm" data-accion="abrir-nuevo-fijo">
           ${icono('mas')}<span>Agregar fijo</span>
@@ -153,7 +153,7 @@ function bloquePendientes(estado, monedaBase) {
     return `
       <section class="tarjeta panel-ingresos" aria-labelledby="titulo-pendientes">
         <h2 class="panel__titulo" id="titulo-pendientes">Pendientes de meses anteriores</h2>
-        <p class="panel__detalle">No hay pendientes arrastrados. Los gastos fijos impagos de un mes aparecen acá en el mes siguiente.</p>
+        <p class="panel__detalle">No hay pendientes arrastrados. Los gastos fijos impagos de un mes aparecen acá en el siguiente mes con datos.</p>
       </section>`;
   }
 
@@ -198,7 +198,7 @@ function bloquePendientes(estado, monedaBase) {
       <div class="panel-ingresos__cabecera">
         <div>
           <h2 class="panel__titulo" id="titulo-pendientes">Pendientes de meses anteriores</h2>
-          <p class="panel__detalle">Arrastrados desde meses anteriores. Se pueden marcar pagados con su fecha, pero no afectan los indicadores de este mes ni se vuelven a sumar.</p>
+          <p class="panel__detalle">Arrastrados desde meses anteriores. Se pueden marcar pagados con su fecha, pero no afectan los indicadores de este mes ni se vuelven a sumar. Se recalculan si editás meses anteriores.</p>
         </div>
         <p class="pendientes-resumen">Impagos: <strong class="cifra">${formatearMonto(resumenPendientes.impago, monedaBase)}</strong> · Total: <strong class="cifra">${formatearMonto(resumenPendientes.total, monedaBase)}</strong></p>
       </div>

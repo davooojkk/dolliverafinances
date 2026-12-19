@@ -17,6 +17,7 @@ import {
 } from '../config.js';
 import { esClaveMesValida, fechaEnMes } from '../util/fechas.js';
 import { crearId } from '../util/id.js';
+import { pendientesArrastrados, sincronizarPendientes } from '../calculos/pendientes.js';
 
 const PATRON_MONEDA = /^[A-Z]{3}$/;
 const PATRON_COLOR = /^#[0-9a-f]{6}$/i;
@@ -65,38 +66,6 @@ export function crearEstadoInicial() {
     ajustes: crearAjustesIniciales(),
     meses: {},
   };
-}
-
-function pendientesArrastrados(mesAnterior) {
-  if (!esObjeto(mesAnterior)) return [];
-
-  const pendientes = [];
-
-  for (const fijo of mesAnterior.gastosFijos ?? []) {
-    if (!esObjeto(fijo) || fijo.pagado === true) continue;
-    pendientes.push({
-      id: crearId(),
-      mesOrigen: typeof mesAnterior.clave === 'string' ? mesAnterior.clave : '',
-      gastoFijoId: typeof fijo.id === 'string' ? fijo.id : '',
-      nombre: textoPlantilla(fijo.nombre, 'Gasto fijo'),
-      monto: aEntero(fijo.monto),
-      fechaPago: null,
-    });
-  }
-
-  for (const pendiente of mesAnterior.pagosPendientes ?? []) {
-    if (!esObjeto(pendiente) || pendiente.fechaPago) continue;
-    pendientes.push({
-      id: crearId(),
-      mesOrigen: typeof pendiente.mesOrigen === 'string' ? pendiente.mesOrigen : '',
-      gastoFijoId: typeof pendiente.gastoFijoId === 'string' ? pendiente.gastoFijoId : '',
-      nombre: textoPlantilla(pendiente.nombre, 'Pendiente'),
-      monto: aEntero(pendiente.monto),
-      fechaPago: null,
-    });
-  }
-
-  return pendientes;
 }
 
 /**
@@ -161,7 +130,7 @@ export function normalizarEstado(datos) {
     }
   }
 
-  return { version: VERSION_ESQUEMA, ajustes, meses };
+  return { version: VERSION_ESQUEMA, ajustes, meses: sincronizarPendientes(meses) };
 }
 
 function normalizarAjustes(guardados, base) {

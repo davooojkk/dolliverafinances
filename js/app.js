@@ -21,6 +21,7 @@ import {
   totalPresupuesto,
 } from './calculos/agregados.js';
 import { resumenGastosFijos, resumenPendientes } from './calculos/fijos.js';
+import { sincronizarPendientes } from './calculos/pendientes.js';
 import {
   ORDENES_GASTOS,
   filtrarGastos,
@@ -206,14 +207,19 @@ export function iniciarApp() {
 function reemplazarDatos(siguientes, cambiosUi = {}) {
   if (!estado) return false;
 
-  if (!guardarEstado(siguientes)) {
+  const conPendientes = {
+    ...siguientes,
+    meses: sincronizarPendientes(siguientes.meses),
+  };
+
+  if (!guardarEstado(conPendientes)) {
     avisar('No se pudieron guardar los cambios en este navegador.', 'error');
     return false;
   }
 
   estado = {
     ...estado,
-    datos: siguientes,
+    datos: conPendientes,
     ui: { ...estado.ui, ...cambiosUi },
   };
   notificar();
