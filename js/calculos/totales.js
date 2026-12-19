@@ -8,10 +8,16 @@ import { TIPOS_REGLA_INVERSION } from '../config.js';
 
 /**
  * Monto en centavos de la moneda base de un movimiento.
- * Usa la foto de tasas guardada con el movimiento y, si no existe, las tasas vigentes.
+ * Usa la foto de tasas guardada con el movimiento y completa con las tasas
+ * vigentes las monedas que falten en esa foto (por ejemplo, una moneda base
+ * nueva que no existía al cargar el movimiento).
  */
 export function montoEnBase(movimiento, ajustes) {
-  const tasas = movimiento?.tasas ?? ajustes.tasas.rates;
+  const vigentes = ajustes?.tasas?.rates ?? {};
+  const foto = movimiento?.tasas && typeof movimiento.tasas === 'object'
+    ? movimiento.tasas
+    : {};
+  const tasas = { ...vigentes, ...foto };
   return aBase(movimiento?.monto ?? 0, movimiento?.moneda, tasas, ajustes.monedaBase);
 }
 
