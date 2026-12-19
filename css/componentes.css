@@ -1,0 +1,178 @@
+/*
+ * Componentes reutilizables: iconos, botones, tarjetas, estado vacío y avisos.
+ */
+
+.icono {
+  flex: 0 0 auto;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+/* Botones */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  min-height: 2.5rem;
+  padding: var(--esp-2) var(--esp-4);
+  border: 1px solid transparent;
+  border-radius: var(--radio-md);
+  background: var(--panel);
+  color: var(--texto);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-semi);
+  line-height: 1.1;
+  transition:
+    background-color var(--transicion),
+    border-color var(--transicion),
+    color var(--transicion);
+}
+
+.boton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.boton--primario {
+  background: var(--acento-relleno);
+  color: var(--acento-contraste);
+}
+
+.boton--primario:hover:not(:disabled) {
+  background: var(--acento-relleno-hover);
+}
+
+.boton--secundario {
+  border-color: var(--borde-fuerte);
+  background: transparent;
+  color: var(--texto);
+}
+
+.boton--secundario:hover:not(:disabled) {
+  background: var(--panel-hover);
+}
+
+.boton--fantasma {
+  background: transparent;
+  color: var(--texto-suave);
+}
+
+.boton--fantasma:hover:not(:disabled) {
+  color: var(--texto);
+  background: var(--panel-hover);
+}
+
+.boton--peligro {
+  background: var(--negativo-relleno);
+  color: var(--negativo-contraste);
+}
+
+.boton--peligro:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.boton--sm {
+  min-height: 2rem;
+  padding: var(--esp-1) var(--esp-3);
+  font-size: var(--texto-xs);
+}
+
+/* Tarjetas */
+.tarjeta {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-1);
+}
+
+/* Estado vacío */
+.vacio {
+  display: grid;
+  justify-items: center;
+  gap: var(--esp-3);
+  padding: clamp(var(--esp-6), 8vw, var(--esp-8)) var(--esp-4);
+  text-align: center;
+}
+
+.vacio__icono {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radio-full);
+  background: var(--acento-suave);
+  color: var(--acento);
+}
+
+.vacio__icono .icono {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.vacio__titulo {
+  font-size: var(--texto-md);
+}
+
+.vacio__detalle {
+  max-width: 48ch;
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.vacio__nota {
+  max-width: 48ch;
+  color: var(--texto-tenue);
+  font-size: var(--texto-xs);
+}
+
+/* Avisos temporales */
+.avisos {
+  position: fixed;
+  right: clamp(var(--esp-3), 3vw, var(--esp-5));
+  bottom: clamp(var(--esp-3), 3vw, var(--esp-5));
+  z-index: 50;
+  width: min(100% - 2 * var(--esp-3), 26rem);
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-3) var(--esp-3) var(--esp-4);
+  border: 1px solid var(--borde-fuerte);
+  border-left: 4px solid var(--acento);
+  border-radius: var(--radio-md);
+  background: var(--panel);
+  box-shadow: var(--sombra-2);
+}
+
+.aviso--exito {
+  border-left-color: var(--positivo);
+}
+
+.aviso--error {
+  border-left-color: var(--negativo);
+}
+
+.aviso__texto {
+  flex: 1;
+  font-size: var(--texto-sm);
+}
+
+.aviso__cerrar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radio-sm);
+  background: transparent;
+  color: var(--texto-suave);
+  transition: color var(--transicion), background-color var(--transicion);
+}
+
+.aviso__cerrar:hover {
+  color: var(--texto);
+  background: var(--panel-hover);
+}

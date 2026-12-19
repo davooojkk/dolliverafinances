@@ -1,0 +1,98 @@
+/*
+ * Estilos por vista: cabeceras de vista, paneles de ajustes y notas.
+ */
+
+.vista {
+  display: grid;
+  gap: var(--esp-5);
+}
+
+.vista__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+
+.vista__sobretitulo {
+  margin-bottom: var(--esp-1);
+  color: var(--texto-tenue);
+  font-size: var(--texto-2xs);
+  font-weight: var(--peso-semi);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.vista__titulo {
+  font-size: var(--texto-xl);
+}
+
+.vista__descripcion {
+  margin-top: var(--esp-2);
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+/* Ajustes: resumen en tarjetas */
+.paneles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--esp-4);
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: var(--esp-2);
+  padding: var(--esp-5);
+}
+
+.panel__titulo {
+  margin-bottom: var(--esp-2);
+  color: var(--texto-suave);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-semi);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.panel__dato {
+  font-size: var(--texto-base);
+}
+
+.panel__detalle {
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+  max-width: none;
+}
+
+.cifra-lista {
+  display: grid;
+  gap: var(--esp-1);
+}
+
+.cifra-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.cifra-fila .cifra {
+  color: var(--texto);
+}
+
+.nota-vista {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--texto-tenue);
+  font-size: var(--texto-xs);
+}
+
+.nota-vista .icono {
+  color: var(--acento);
+}

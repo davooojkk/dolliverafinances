@@ -1,0 +1,37 @@
+/*
+ * Tema claro: solo sobrescribe los valores de los tokens.
+ * Se activa con <html data-tema="claro">.
+ */
+
+html[data-tema="claro"] {
+  color-scheme: light;
+
+  --fondo: #f6f4ef;
+  --fondo-elevado: #efece5;
+  --panel: #ffffff;
+  --panel-hover: #faf8f4;
+  --texto: #12181b;
+  --texto-suave: #47534f;
+  --texto-tenue: #5c6b66;
+  --borde: #d8d5cd;
+  --borde-fuerte: #bdb8ac;
+
+  --acento: #c92a2f;
+  --acento-relleno: #c92a2f;
+  --acento-relleno-hover: #a82126;
+  --acento-contraste: #ffffff;
+  --acento-suave: rgb(201 42 47 / 0.1);
+
+  --positivo: #1f7a52;
+  --positivo-suave: rgb(31 122 82 / 0.12);
+  --negativo: #b3262b;
+  --negativo-relleno: #b3262b;
+  --negativo-contraste: #ffffff;
+  --negativo-suave: rgb(179 38 43 / 0.1);
+  --aviso: #8a5a00;
+  --aviso-suave: rgb(138 90 0 / 0.12);
+
+  --sombra-1: 0 1px 2px rgb(18 24 27 / 0.08);
+  --sombra-2: 0 16px 40px rgb(18 24 27 / 0.12);
+  --sombra-foco: 0 0 0 3px rgb(201 42 47 / 0.25);
+}

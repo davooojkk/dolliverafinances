@@ -1,161 +1,44 @@
 <!doctype html>
-<html lang="es-uy">
+<html lang="es-uy" data-tema="oscuro">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="./css/style.css">
-    <title>dollivera - home</title>
+    <meta
+      name="description"
+      content="Administración financiera doméstica: gastos, ingresos, gastos fijos, presupuestos e inversión por mes."
+    />
+    <title>dollivera — finances</title>
+
+    <link rel="icon" href="./icons/wallet.svg" type="image/svg+xml" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/componentes.css" />
+    <link rel="stylesheet" href="./css/vistas.css" />
+    <link rel="stylesheet" href="./css/tema-claro.css" />
+    <link rel="stylesheet" href="./css/print.css" />
   </head>
 
   <body>
-    <header class="header">
-      <nav aria-label="lista del header">
-        <ul class="header-list">
-          <li><p>dollivera</p> <span>finances</span></li>
-          <li><a href="https://instagram.com/davotech.uy">instagram</a></li>
-          <li><a href="https://linkedin.com/in/davyhenn">Davy Henn</a></li>
-        </ul>
-      </nav>
-    </header>
+    <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
 
-    <section class="menu-vistas">
-      <ul>
-        <li><button type="button" data-vista="gastos">gastos</button></li>
-        <li><button type="button" data-vista="dashboards">dashboards</button></li>
-        <li><button type="button" data-vista="ajustes">ajustes</button></li>
-      </ul>
-    </section>
+    <header class="cabecera" id="cabecera"></header>
 
-    <main class="app-layout">
-      <section class="dashboards" id="vista-dashboards" aria-label="dashboards">
-      <aside id="gastos-moneda">
-        <div>
-          <h2>Gastos por moneda</h2>
-          <form id="formulario-gastos-moneda">
-            <select name="Monedas" id="monedas">
-                <option value="brl">Reales Brasileros</option>
-                <option value="uyu">Pesos Uruguayos</option>
-                <option value="usd">Dolares Estadounidenses</option>
-            </select>
-          </form>
-        </div>
-        <div class="datos-gastos-moneda">
-          <output id="total-moneda">0</output>
-          <p id="moneda-seleccionada"></p>
-        </div>
-      </aside>
-      <aside id="cotizacion-oficial">
-      </aside>
-      <aside id="grafico-gastos">
-        <canvas id="grafico-categorias"></canvas>
-        <p>Todavía no hay gastos ingresados</p>
-      </aside>
-      <aside id="gastos-totales">
-        <h2>Total de Gastos</h2>
-        <button type="button" data-periodo="1">1 mes</button>
-        <button type="button" data-periodo="3">3 meses</button>
-        <button type="button" data-periodo="6">6 meses</button>
+    <main class="contenido" id="contenido" tabindex="-1"></main>
 
-        <div class="container-grafico"> 
+    <div class="avisos" id="avisos" role="status" aria-live="polite" aria-atomic="true"></div>
 
-          <canvas id="grafico-periodos">
-            
-          </canvas>
+    <noscript>
+      <p>dollivera necesita JavaScript habilitado para funcionar.</p>
+    </noscript>
 
-        </div>
-        <p id="total-gastos-usd"></p>
-      </aside>
-      
-    
-    </section>
-    <section class="gastos-list-block" id="vista-gastos" aria-label="Lista completa de gastos">
-      <div class="label-gastos-list">
-        <p>Todos los gastos</p>
-      </div>
-      <div class="gastos-form-block">
-        <form id="gastos-form">
-            <label for="descripcion">
-              Descripción del Gasto:
-            </label>
-          <input id="descripcion" type="text" placeholder="Ej: Compras Supermercado..." required>
-            <label for="moneda">
-              Moneda:
-            </label>
-          <select name="moneda" id="moneda">
-            <option value="brl">Reales Brasileros</option>
-            <option value="uyu">Pesos Uruguayos</option>
-            <option value="usd">Dolares Estadounidenses</option>
-          </select>
-            <label for="monto">
-              Monto: 
-            </label>
-          <input id="monto" type="number" min="0" step="0.01"  placeholder="Ej: 350..." required>
-            <label for="categoria">
-                Categoria:
-            </label>
-          <select name="categoria" id="categoria">
-              <option value="gasto fijo">gasto fijo</option>
-              <option value="insumos">insumos</option>
-              <option value="consumo">consumo</option>
-              <option value="salud-cuidado">salud-cuidado</option>
-              <option value="fastfood">fastfood</option>
-              <option value="hogar">hogar</option>
-              <option value="transporte">transporte</option>
-              <option value="mascota">mascota</option>
-          </select>
-            <label for="fecha">
-              Fecha:
-            </label>
-          <input id="fecha" type="date" required>
-          <button type="submit">Add</button>
-          <p id="mensaje-error">Tu gasto no pudo ser ingresado! Verifica el monto ingresado.</p>
-        </form>
-      </div>
-      <div class="gastos-list">
-      </div>
-    </section>
-    <section class="ajustes" id="vista-ajustes" aria-label="ajustes"></section>
-    </main>
-
-    <form id="form-editar">
-          <h2>Editar gasto</h2>
-          <label for="descripcion">
-              Descripción del Gasto:
-            </label>
-          <input id="descripcion" type="text" placeholder="Ej: Compras Supermercado..." required>
-            <label for="moneda">
-              Moneda:
-            </label>
-          <select name="moneda" id="moneda">
-            <option value="brl">Reales Brasileros</option>
-            <option value="uyu">Pesos Uruguayos</option>
-            <option value="usd">Dolares Estadounidenses</option>
-          </select>
-            <label for="monto">
-              Monto: 
-            </label>
-          <input id="monto" type="number" min="0" step="0.01"  placeholder="Ej: 350..." required>
-            <label for="categoria">
-                Categoria:
-            </label>
-          <select name="categoria" id="categoria">
-              <option value="gasto fijo">gasto fijo</option>
-              <option value="insumos">insumos</option>
-              <option value="consumo">consumo</option>
-              <option value="salud-cuidado">salud-cuidado</option>
-              <option value="fastfood">fastfood</option>
-              <option value="hogar">hogar</option>
-              <option value="transporte">transporte</option>
-              <option value="mascota">mascota</option>
-          </select>
-            <label for="fecha">
-              Fecha:
-            </label>
-          <input id="fecha" type="date" required>
-          <button type="submit">Guardar cambios</button>
-          <p id="mensaje-error">No se pudieron guardar los cambios. Revisá el monto ingresado.</p>
-    </form>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script type="module" src="./js/main.js"></script>
   </body>
 </html>

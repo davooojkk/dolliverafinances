@@ -1,0 +1,82 @@
+/*
+ * Tokens de diseño — dollivera
+ * Tema oscuro por defecto («oscuro financiero refinado»).
+ * El tema claro solo sobrescribe valores en tema-claro.css.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Paleta */
+  --fondo: #0b0f12;
+  --fondo-elevado: #0f1519;
+  --panel: #131a1f;
+  --panel-hover: #182128;
+  --texto: #eef2f1;
+  --texto-suave: #9fb0ac;
+  --texto-tenue: #849591;
+  --borde: #263037;
+  --borde-fuerte: #34424c;
+
+  --acento: #e5484d;
+  --acento-relleno: #c7363b;
+  --acento-relleno-hover: #ad2c31;
+  --acento-contraste: #ffffff;
+  --acento-suave: rgb(229 72 77 / 0.14);
+
+  --positivo: #3fb47f;
+  --positivo-suave: rgb(63 180 127 / 0.14);
+  --negativo: #ef6b70;
+  --negativo-relleno: #ef6b70;
+  --negativo-contraste: #12181b;
+  --negativo-suave: rgb(239 107 112 / 0.14);
+  --aviso: #e0a13a;
+  --aviso-suave: rgb(224 161 58 / 0.14);
+
+  /* Tipografía */
+  --fuente-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fuente-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --texto-2xs: 0.6875rem;
+  --texto-xs: 0.75rem;
+  --texto-sm: 0.8125rem;
+  --texto-base: 0.9375rem;
+  --texto-md: 1.0625rem;
+  --texto-lg: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+  --texto-xl: clamp(1.6rem, 1.35rem + 1vw, 2.1rem);
+
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-semi: 600;
+  --peso-fuerte: 700;
+  --interlineado: 1.5;
+
+  /* Espaciado */
+  --esp-1: 0.25rem;
+  --esp-2: 0.5rem;
+  --esp-3: 0.75rem;
+  --esp-4: 1rem;
+  --esp-5: 1.5rem;
+  --esp-6: 2rem;
+  --esp-7: 3rem;
+  --esp-8: 4rem;
+
+  /* Radios */
+  --radio-sm: 6px;
+  --radio-md: 10px;
+  --radio-lg: 16px;
+  --radio-full: 999px;
+
+  /* Sombras */
+  --sombra-1: 0 1px 2px rgb(0 0 0 / 0.35);
+  --sombra-2: 0 16px 40px rgb(0 0 0 / 0.45);
+  --sombra-foco: 0 0 0 3px rgb(229 72 77 / 0.35);
+
+  /* Layout */
+  --ancho-max: 1180px;
+  --alto-cabecera: 64px;
+
+  /* Movimiento */
+  --transicion: 160ms ease;
+  --transicion-lenta: 260ms ease;
+}

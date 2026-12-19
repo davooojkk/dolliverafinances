@@ -1,0 +1,24 @@
+/*
+ * Impresión: la vista imprimible del mes se construye en el Hito 2.
+ * Base: ocultar controles de navegación y pasar a fondo blanco.
+ */
+
+@media print {
+  .cabecera,
+  .avisos,
+  .saltar-contenido {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .contenido {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+}
