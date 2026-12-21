@@ -1,14 +1,16 @@
 /**
- * Eventos de navegación: cambio de vista, selector de mes, Historial y avisos.
+ * Eventos de navegación: cambio de vista, selector de mes, Historial, hoja «Más» y avisos.
  * Delegación sobre `document`; lee el DOM, gestiona foco/estado transitorio
  * de controles y llama acciones de app.js.
  */
 
 import {
+  abrirMenuMas,
   abrirMesHistorial,
   cambiarAnioHistorial,
   cambiarMes,
   cambiarVista,
+  cerrarMenuMas,
   descartarAviso,
   obtenerEstado,
 } from '../app.js';
@@ -18,18 +20,43 @@ function abrirMesDesdeHistorial(clave) {
   document.getElementById('contenido')?.focus({ preventScroll: true });
 }
 
+function cerrarMenuConFocoEnMas() {
+  cerrarMenuMas();
+  document.querySelector('[data-accion="abrir-mas"]')?.focus({ preventScroll: true });
+}
+
+function elegirVistaDesdeMenu(vista) {
+  cambiarVista(vista);
+  cerrarMenuMas();
+  document.getElementById('contenido')?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
 const ACCIONES = {
-  'cambiar-vista': (objetivo) => cambiarVista(objetivo.dataset.vista),
+  'cambiar-vista': (objetivo, evento) => {
+    if (evento.target?.closest?.('#menu-mas')) {
+      elegirVistaDesdeMenu(objetivo.dataset.vista);
+      return;
+    }
+    cambiarVista(objetivo.dataset.vista);
+  },
   'abrir-mes-historial': (objetivo) => abrirMesDesdeHistorial(objetivo.dataset.clave),
+  'abrir-mas': () => abrirMenuMas(),
+  'cerrar-mas': () => cerrarMenuConFocoEnMas(),
   'descartar-aviso': () => descartarAviso(),
 };
 
 function manejarClic(evento) {
+  if (evento.target?.id === 'menu-mas') {
+    cerrarMenuConFocoEnMas();
+    return;
+  }
+
   const objetivo = evento.target.closest?.('[data-accion]');
   if (objetivo) {
     const accion = ACCIONES[objetivo.dataset.accion];
     if (accion) {
-      accion(objetivo);
+      accion(objetivo, evento);
       return;
     }
   }
@@ -56,8 +83,31 @@ function manejarCambio(evento) {
   }
 }
 
+function manejarCancelar(evento) {
+  if (evento.target?.id !== 'menu-mas') return;
+
+  evento.preventDefault();
+  cerrarMenuConFocoEnMas();
+}
+
+function vigilarEscritorio(consulta) {
+  if (!consulta.matches) return;
+
+  const estado = obtenerEstado();
+  if (!estado?.ui.masAbierto) return;
+
+  const dialogo = document.getElementById('menu-mas');
+  const focoDentro = Boolean(dialogo?.contains(document.activeElement));
+  cerrarMenuMas();
+  if (focoDentro) document.getElementById('contenido')?.focus({ preventScroll: true });
+}
+
 /** Activa la delegación de eventos de navegación. */
 export function activarNavegacion() {
   document.addEventListener('click', manejarClic);
   document.addEventListener('change', manejarCambio);
+  document.addEventListener('cancel', manejarCancelar, true);
+
+  const escritorio = window.matchMedia('(min-width: 960px)');
+  escritorio.addEventListener('change', () => vigilarEscritorio(escritorio));
 }

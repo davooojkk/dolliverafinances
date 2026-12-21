@@ -4,7 +4,9 @@
  */
 
 import { etiquetaMes } from '../../util/fechas.js';
+import { cabeceraPagina } from '../componentes/cabecera-pagina.js';
 import { estadoVacio } from '../componentes/estado-vacio.js';
+import { selectorMes } from '../componentes/selector-mes.js';
 import { escaparHtml } from '../escapar.js';
 import { capturarFoco, restaurarFoco } from '../foco.js';
 import { formatearFecha, formatearMonto } from '../formato.js';
@@ -162,17 +164,12 @@ export function renderVistaIngresos(contenedor, estado) {
   const monedaBase = ajustes.monedaBase;
   const derivado = estado.derivado.ingresos;
 
-  const cabecera = `
-    <header class="vista__cabecera">
-      <div>
-        <p class="vista__sobretitulo">Entradas</p>
-        <h1 class="vista__titulo" id="titulo-ingresos">Ingresos · ${nombreMes}</h1>
-        <p class="vista__descripcion">Los importes en otra moneda se convierten a ${escaparHtml(monedaBase)} con las cotizaciones guardadas.</p>
-      </div>
-      <div class="vista__acciones">
-        ${botonNuevoIngreso('extra', { primario: true, etiqueta: 'Nuevo ingreso extra' })}
-      </div>
-    </header>`;
+  const cabecera = cabeceraPagina({
+    id: 'titulo-ingresos',
+    titulo: 'Ingresos',
+    descripcion: `Ingresos de ${escaparHtml(nombreMes)} en <strong>${escaparHtml(monedaBase)}</strong>. Los extra no cuentan para la base de inversión.`,
+    control: selectorMes(clave),
+  });
 
   if (!derivado.existe) {
     contenedor.innerHTML = `

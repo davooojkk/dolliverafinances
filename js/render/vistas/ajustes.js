@@ -13,6 +13,7 @@ import {
 import { categoriasOrdenadas } from '../../calculos/agregados.js';
 import { etiquetaMes, partesMes } from '../../util/fechas.js';
 import { montoParaInput } from '../../util/montos.js';
+import { cabeceraPagina } from '../componentes/cabecera-pagina.js';
 import { escaparHtml } from '../escapar.js';
 import { capturarFoco, restaurarFoco } from '../foco.js';
 import { formatearFechaHora, formatearMonto, formatearTasa } from '../formato.js';
@@ -476,13 +477,11 @@ export function renderVistaAjustes(contenedor, estado) {
 
   contenedor.innerHTML = `
     <section class="vista" aria-labelledby="titulo-ajustes">
-      <header class="vista__cabecera">
-        <div>
-          <p class="vista__sobretitulo">Configuración</p>
-          <h1 class="vista__titulo" id="titulo-ajustes">Ajustes</h1>
-          <p class="vista__descripcion">Todo se guarda en este navegador. Los cambios se aplican al instante.</p>
-        </div>
-      </header>
+      ${cabeceraPagina({
+        id: 'titulo-ajustes',
+        titulo: 'Ajustes',
+        descripcion: 'Todo se guarda en este navegador. Los cambios se aplican al instante.',
+      })}
 
       <div class="paneles paneles--ajustes">
         ${tarjeta('ajustes-monedas', 'Moneda base y monedas', seccionMonedas(ajustes), { ancha: true })}

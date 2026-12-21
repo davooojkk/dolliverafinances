@@ -14,9 +14,17 @@
     color: #000000 !important;
   }
 
-  .cabecera,
-  .avisos,
+  body {
+    display: block !important;
+  }
+
   .saltar-contenido,
+  .barra-lateral,
+  .barra-superior,
+  .nav-inferior,
+  .avisos,
+  #modales,
+  dialog,
   .modal,
   .vista--pantalla {
     display: none !important;

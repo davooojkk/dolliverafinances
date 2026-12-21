@@ -10,7 +10,8 @@ import { renderModalFijo } from './componentes/modal-fijo.js';
 import { renderModalGasto } from './componentes/modal-gasto.js';
 import { renderModalIngreso } from './componentes/modal-ingreso.js';
 import { renderModalPlantilla } from './componentes/modal-plantilla.js';
-import { renderCabecera } from './shell.js';
+import { renderMenuMas } from './componentes/menu-mas.js';
+import { renderShell } from './shell.js';
 import { renderVista } from './vistas/index.js';
 
 /** Pinta la interfaz completa a partir del estado recibido. */
@@ -18,7 +19,7 @@ export function render(estado) {
   if (!estado) return;
 
   document.documentElement.dataset.tema = estado.datos.ajustes.tema;
-  renderCabecera(estado);
+  renderShell(estado);
   renderVista(estado);
   renderModalGasto(estado);
   renderModalIngreso(estado);
@@ -26,5 +27,6 @@ export function render(estado) {
   renderModalPlantilla(estado);
   renderModalEliminarMes(estado);
   renderModalBorrarTodo(estado);
+  renderMenuMas(estado);
   renderAviso(estado.ui.aviso);
 }

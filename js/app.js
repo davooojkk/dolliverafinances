@@ -190,6 +190,7 @@ export function iniciarApp() {
       mes: mesActual(),
       aviso: null,
       modal: null,
+      masAbierto: false,
       ...SIN_CONFIRMACIONES,
       filtrosGastos: { ...FILTROS_GASTOS_INICIALES },
       anioHistorial: null,
@@ -295,9 +296,26 @@ export function cambiarVista(vista) {
       ...estado.ui,
       vista,
       modal: null,
+      masAbierto: false,
       ...SIN_CONFIRMACIONES,
     },
   };
+  notificar();
+}
+
+/** Abre la hoja «Más» (solo estado de UI). */
+export function abrirMenuMas() {
+  if (!estado || estado.ui.masAbierto) return;
+
+  estado = { ...estado, ui: { ...estado.ui, masAbierto: true } };
+  notificar();
+}
+
+/** Cierra la hoja «Más»; idempotente. */
+export function cerrarMenuMas() {
+  if (!estado?.ui.masAbierto) return;
+
+  estado = { ...estado, ui: { ...estado.ui, masAbierto: false } };
   notificar();
 }
 

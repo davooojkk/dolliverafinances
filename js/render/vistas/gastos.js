@@ -6,7 +6,9 @@
 import { categoriasOrdenadas } from '../../calculos/agregados.js';
 import { ORDENES_GASTOS } from '../../calculos/gastos.js';
 import { etiquetaMes } from '../../util/fechas.js';
+import { cabeceraPagina } from '../componentes/cabecera-pagina.js';
 import { estadoVacio } from '../componentes/estado-vacio.js';
+import { selectorMes } from '../componentes/selector-mes.js';
 import { escaparHtml } from '../escapar.js';
 import { capturarFoco, restaurarFoco } from '../foco.js';
 import { formatearFecha, formatearMonto } from '../formato.js';
@@ -159,15 +161,13 @@ export function renderVistaGastos(contenedor, estado) {
   const categoriasPorId = new Map(categorias.map((categoria) => [categoria.id, categoria]));
   const derivadoGastos = estado.derivado.gastos;
 
-  const cabecera = `
-    <header class="vista__cabecera">
-      <div>
-        <p class="vista__sobretitulo">Movimientos</p>
-        <h1 class="vista__titulo" id="titulo-gastos">Gastos · ${nombreMes}</h1>
-        <p class="vista__descripcion">Gastos variables del mes; los importes en otra moneda se convierten a ${escaparHtml(monedaBase)}.</p>
-      </div>
-      <div class="vista__acciones">${botonNuevoGasto()}</div>
-    </header>`;
+  const cabecera = cabeceraPagina({
+    id: 'titulo-gastos',
+    titulo: 'Gastos',
+    descripcion: `Gastos variables de ${escaparHtml(nombreMes)} en <strong>${escaparHtml(monedaBase)}</strong>.`,
+    control: selectorMes(clave),
+    acciones: derivadoGastos.cantidadTotal > 0 ? botonNuevoGasto() : '',
+  });
 
   if (derivadoGastos.cantidadTotal === 0) {
     contenedor.innerHTML = `
@@ -177,7 +177,8 @@ export function renderVistaGastos(contenedor, estado) {
           ${estadoVacio({
             icono: 'gastos',
             titulo: 'Todavía no hay gastos en este mes',
-            detalle: 'Usá «Nuevo gasto» para cargar el primero. El mes se crea automáticamente con el primer movimiento.',
+            detalle: 'Cargá el primero para ver el listado y los totales del mes. El mes se crea automáticamente con el primer movimiento.',
+            acciones: botonNuevoGasto(),
           })}
         </div>
       </section>`;

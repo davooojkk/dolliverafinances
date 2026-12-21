@@ -5,6 +5,7 @@
 
 import { aniosConDatos, resumenAnual } from '../../calculos/historial.js';
 import { etiquetaMes } from '../../util/fechas.js';
+import { cabeceraPagina } from '../componentes/cabecera-pagina.js';
 import { estadoVacio } from '../componentes/estado-vacio.js';
 import { escaparHtml } from '../escapar.js';
 import { capturarFoco, restaurarFoco } from '../foco.js';
@@ -46,16 +47,12 @@ export function renderVistaHistorial(contenedor, estado) {
   const { ajustes, meses } = estado.datos;
   const monedaBase = ajustes.monedaBase;
   const anios = aniosConDatos(meses);
+  const descripcion = `Totales mensuales en <strong>${escaparHtml(monedaBase)}</strong>. Hacé clic en un mes para abrirlo.`;
 
   if (anios.length === 0) {
     contenedor.innerHTML = `
       <section class="vista" aria-labelledby="titulo-historial">
-        <header class="vista__cabecera">
-          <div>
-            <p class="vista__sobretitulo">Evolución</p>
-            <h1 class="vista__titulo" id="titulo-historial">Historial</h1>
-          </div>
-        </header>
+        ${cabeceraPagina({ id: 'titulo-historial', titulo: 'Historial', descripcion })}
         <div class="tarjeta">
           ${estadoVacio({
             icono: 'historial',
@@ -76,6 +73,12 @@ export function renderVistaHistorial(contenedor, estado) {
   const opcionesAnio = anios.map((valor) => `
     <option value="${valor}"${valor === anio ? ' selected' : ''}>${valor}</option>`).join('');
 
+  const controlAnio = `
+    <div class="selector-cabecera selector-anio">
+      <label class="selector-cabecera__etiqueta" for="historial-anio">Año</label>
+      <select class="selector-cabecera__campo" id="historial-anio" data-campo="anio-historial">${opcionesAnio}</select>
+    </div>`;
+
   const cuerpo = filas.map((fila) => filaHistorial(fila, monedaBase)).join('');
 
   const totalesHtml = [
@@ -90,19 +93,12 @@ export function renderVistaHistorial(contenedor, estado) {
 
   contenedor.innerHTML = `
     <section class="vista" aria-labelledby="titulo-historial">
-      <header class="vista__cabecera">
-        <div>
-          <p class="vista__sobretitulo">Evolución</p>
-          <h1 class="vista__titulo" id="titulo-historial">Historial</h1>
-          <p class="vista__descripcion">Totales mensuales en <strong>${escaparHtml(monedaBase)}</strong>. Hacé clic en un mes para abrirlo.</p>
-        </div>
-        <div class="vista__acciones">
-          <div class="campo campo--compacto historial__selector">
-            <label class="campo__etiqueta" for="historial-anio">Año</label>
-            <select class="entrada" id="historial-anio" data-campo="anio-historial">${opcionesAnio}</select>
-          </div>
-        </div>
-      </header>
+      ${cabeceraPagina({
+        id: 'titulo-historial',
+        titulo: 'Historial',
+        descripcion,
+        control: controlAnio,
+      })}
 
       <div class="tarjeta historial">
         <div

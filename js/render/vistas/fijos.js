@@ -5,7 +5,9 @@
  */
 
 import { etiquetaMes } from '../../util/fechas.js';
+import { cabeceraPagina } from '../componentes/cabecera-pagina.js';
 import { estadoVacio } from '../componentes/estado-vacio.js';
+import { selectorMes } from '../componentes/selector-mes.js';
 import { escaparHtml } from '../escapar.js';
 import { capturarFoco, restaurarFoco } from '../foco.js';
 import { formatearFecha, formatearMonto } from '../formato.js';
@@ -117,9 +119,6 @@ function bloqueFijos(estado, monedaBase) {
           <h2 class="panel__titulo" id="titulo-fijos-mes">Gastos fijos del mes</h2>
           <p class="panel__detalle">Se cuentan siempre en los indicadores del mes, estén pagados o impagos. Los impagos pasan a pendientes del siguiente mes con datos.</p>
         </div>
-        <button type="button" class="boton boton--secundario boton--sm" data-accion="abrir-nuevo-fijo">
-          ${icono('mas')}<span>Agregar fijo</span>
-        </button>
       </div>
       <div class="tabla-envoltura">
         <table class="tabla tabla--fijos">
@@ -228,15 +227,13 @@ export function renderVistaFijos(contenedor, estado) {
   const monedaBase = ajustes.monedaBase;
   const derivado = estado.derivado.fijos;
 
-  const cabecera = `
-    <header class="vista__cabecera">
-      <div>
-        <p class="vista__sobretitulo">Gastos recurrentes</p>
-        <h1 class="vista__titulo" id="titulo-fijos">Fijos · ${escaparHtml(nombreMes)}</h1>
-        <p class="vista__descripcion">Gastos fijos del mes en ${escaparHtml(monedaBase)} y pendientes arrastrados de meses anteriores.</p>
-      </div>
-      <div class="vista__acciones">${botonNuevoFijo(true)}</div>
-    </header>`;
+  const cabecera = cabeceraPagina({
+    id: 'titulo-fijos',
+    titulo: 'Fijos',
+    descripcion: `Gastos fijos de ${escaparHtml(nombreMes)} en <strong>${escaparHtml(monedaBase)}</strong> y pendientes de meses anteriores.`,
+    control: selectorMes(clave),
+    acciones: derivado.existe ? botonNuevoFijo(true) : '',
+  });
 
   if (!derivado.existe) {
     contenedor.innerHTML = `

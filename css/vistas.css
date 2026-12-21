@@ -8,37 +8,157 @@
   gap: var(--esp-5);
 }
 
-.vista__cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--esp-4);
+/* Cabecera de página común */
+.cabecera-pagina {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "titulo"
+    "descripcion"
+    "acciones";
+  gap: var(--esp-3);
+  align-items: start;
 }
 
-.vista__sobretitulo {
-  margin-bottom: var(--esp-1);
-  color: var(--texto-tenue);
-  font-size: var(--texto-2xs);
-  font-weight: var(--peso-semi);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.cabecera-pagina__titulo-fila {
+  grid-area: titulo;
+  display: grid;
+  gap: var(--esp-3);
+  min-width: 0;
 }
 
-.vista__titulo {
+.cabecera-pagina__titulo {
   font-size: var(--texto-xl);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: -0.02em;
 }
 
-.vista__descripcion {
-  margin-top: var(--esp-2);
+.cabecera-pagina__descripcion {
+  grid-area: descripcion;
+  max-width: 68ch;
   color: var(--texto-suave);
   font-size: var(--texto-sm);
 }
 
-.vista__acciones {
+.cabecera-pagina__acciones {
+  grid-area: acciones;
   display: flex;
   flex-wrap: wrap;
   gap: var(--esp-2);
+}
+
+.selector-cabecera {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-md);
+  background: var(--fondo-elevado);
+  color: var(--texto);
+  transition:
+    border-color var(--transicion),
+    box-shadow var(--transicion);
+}
+
+.selector-cabecera:hover {
+  border-color: var(--texto-tenue);
+}
+
+.selector-cabecera:focus-within {
+  border-color: var(--acento);
+  box-shadow: var(--sombra-foco);
+}
+
+.selector-cabecera__icono {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  color: var(--texto-tenue);
+}
+
+.selector-cabecera__etiqueta {
+  flex: 0 0 auto;
+  color: var(--texto-suave);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-medio);
+}
+
+.selector-cabecera__campo {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fuente-mono);
+  font-size: var(--texto-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.selector-cabecera__campo:focus-visible {
+  border-radius: var(--radio-sm);
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+@media (max-width: 959.98px) {
+  .selector-cabecera {
+    min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .cabecera-pagina__acciones .boton {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+}
+
+@media (min-width: 960px) {
+  .cabecera-pagina {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "titulo acciones"
+      "descripcion acciones";
+    gap: var(--esp-2) var(--esp-4);
+  }
+
+  .cabecera-pagina:not(.cabecera-pagina--con-acciones) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "titulo"
+      "descripcion";
+  }
+
+  .cabecera-pagina__titulo-fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--esp-3) var(--esp-4);
+  }
+
+  .cabecera-pagina__acciones {
+    align-self: start;
+    justify-content: flex-end;
+  }
+
+  .selector-cabecera {
+    width: auto;
+    min-width: 11rem;
+  }
+
+  .selector-mes .selector-cabecera__campo {
+    width: 8.5rem;
+  }
+
+  .selector-anio .selector-cabecera__campo {
+    min-width: 4.5rem;
+  }
 }
 
 /* Ajustes: resumen en tarjetas */
@@ -166,6 +286,7 @@
 .panel-grafico,
 .panel-tabla {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--esp-4);
   min-width: 0;
@@ -192,6 +313,8 @@
 
 .grafico-presupuesto {
   position: relative;
+  width: 100%;
+  min-width: 0;
   height: 300px;
 }
 
@@ -234,11 +357,6 @@
 .historial {
   min-width: 0;
   padding: var(--esp-2);
-}
-
-.historial__selector .entrada {
-  width: auto;
-  min-width: 7.5rem;
 }
 
 .tabla--historial {

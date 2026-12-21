@@ -5,9 +5,11 @@
 
 import { montoParaInput } from '../../util/montos.js';
 import { etiquetaMes } from '../../util/fechas.js';
+import { cabeceraPagina } from '../componentes/cabecera-pagina.js';
 import { estadoVacio } from '../componentes/estado-vacio.js';
 import { destruirGraficoPresupuesto, montarGraficoPresupuesto } from '../componentes/grafico-presupuesto.js';
 import { renderPanelInversion } from '../componentes/panel-inversion.js';
+import { selectorMes } from '../componentes/selector-mes.js';
 import { escaparHtml } from '../escapar.js';
 import { capturarFoco, restaurarFoco } from '../foco.js';
 import { formatearFecha, formatearMonto, formatearTasa } from '../formato.js';
@@ -250,15 +252,22 @@ export function renderVistaMes(contenedor, estado) {
   const monedaBase = ajustes.monedaBase;
   const derivadoMes = estado.derivado.mes;
 
+  const cabecera = cabeceraPagina({
+    id: 'titulo-mes',
+    titulo: 'Mes',
+    descripcion: `Resumen y presupuesto de ${escaparHtml(nombreMes)} en <strong>${escaparHtml(monedaBase)}</strong>.`,
+    control: selectorMes(clave),
+    acciones: derivadoMes.existe
+      ? `<button type="button" class="boton boton--secundario" data-accion="imprimir-mes">
+          ${icono('imprimir')}<span>Imprimir</span>
+        </button>`
+      : '',
+  });
+
   if (!derivadoMes.existe) {
     contenedor.innerHTML = `
       <section class="vista vista--pantalla" aria-labelledby="titulo-mes">
-        <header class="vista__cabecera">
-          <div>
-            <p class="vista__sobretitulo">Resumen del mes</p>
-            <h1 class="vista__titulo" id="titulo-mes">${nombreMes}</h1>
-          </div>
-        </header>
+        ${cabecera}
         <div class="tarjeta">
           ${estadoVacio({
             icono: 'mes',
@@ -283,26 +292,7 @@ export function renderVistaMes(contenedor, estado) {
 
   contenedor.innerHTML = `
     <section class="vista vista--pantalla" aria-labelledby="titulo-mes">
-      <header class="vista__cabecera">
-        <div>
-          <p class="vista__sobretitulo">Resumen del mes</p>
-          <h1 class="vista__titulo" id="titulo-mes">${nombreMes}</h1>
-          <p class="vista__descripcion">Moneda base: <strong>${escaparHtml(monedaBase)}</strong></p>
-        </div>
-        <div class="vista__acciones">
-          <button type="button" class="boton boton--secundario" data-accion="imprimir-mes">
-            ${icono('imprimir')}<span>Imprimir</span>
-          </button>
-          <button
-            type="button"
-            class="boton boton--peligro-fantasma"
-            data-accion="abrir-modal-eliminar-mes"
-            aria-label="Eliminar mes ${escaparHtml(nombreMes)}"
-          >
-            ${icono('basura')}<span>Eliminar mes</span>
-          </button>
-        </div>
-      </header>
+      ${cabecera}
 
       ${bloqueIndicadores(indicadores, monedaBase)}
 
@@ -319,6 +309,21 @@ export function renderVistaMes(contenedor, estado) {
           ${bloquePresupuesto(filas, totales, monedaBase)}
         </section>
       </div>
+
+      <footer class="pie-mes">
+        <div class="pie-mes__texto">
+          <h2 class="pie-mes__titulo">Eliminar mes</h2>
+          <p>Se borran los movimientos, gastos fijos y presupuestos de ${escaparHtml(nombreMes)}. No se puede deshacer.</p>
+        </div>
+        <button
+          type="button"
+          class="boton boton--peligro-fantasma"
+          data-accion="abrir-modal-eliminar-mes"
+          aria-label="Eliminar mes ${escaparHtml(nombreMes)}"
+        >
+          ${icono('basura')}<span>Eliminar mes</span>
+        </button>
+      </footer>
     </section>
 
     ${construirImprimible(estado, nombreMes)}`;

@@ -389,8 +389,10 @@
 .modal__cuerpo {
   display: grid;
   gap: var(--esp-5);
+  min-height: 0;
   padding: var(--esp-5);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .modal__pie {
@@ -401,6 +403,143 @@
   padding: var(--esp-4) var(--esp-5);
   border-top: 1px solid var(--borde);
   background: var(--fondo-elevado);
+}
+
+/* Hoja «Más» y base de hoja inferior (compartida con modales en etapas posteriores) */
+.modal__asa {
+  display: none;
+  flex: 0 0 auto;
+  align-self: center;
+  width: 2.5rem;
+  height: 4px;
+  margin-top: var(--esp-3);
+  border-radius: var(--radio-full);
+  background: var(--borde-fuerte);
+}
+
+.modal.hoja-mas {
+  width: min(100% - 2 * var(--esp-4), 40rem);
+  background: var(--panel-alto);
+  border-color: var(--borde-fuerte);
+  box-shadow: var(--sombra-2);
+}
+
+.modal.hoja-mas .modal__cabecera {
+  align-items: center;
+  padding: var(--esp-4) var(--esp-5);
+}
+
+.modal.hoja-mas .modal__titulo {
+  font-size: 1.25rem;
+}
+
+.modal.hoja-mas .modal__cabecera .boton--icono {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.hoja-mas .modal__cuerpo {
+  gap: var(--esp-4);
+  padding: var(--esp-4) var(--esp-5) var(--esp-5);
+}
+
+.hoja-mas__lista {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.hoja-mas__item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  width: 100%;
+  min-height: 4rem;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background: var(--panel);
+  color: var(--texto);
+  text-align: left;
+  transition:
+    background-color var(--transicion),
+    border-color var(--transicion),
+    color var(--transicion);
+}
+
+.hoja-mas__item:hover {
+  border-color: var(--borde-fuerte);
+  background: var(--panel-hover);
+}
+
+.hoja-mas__item[aria-current="page"] {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.hoja-mas__icono {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radio-md);
+  background: var(--fondo-elevado);
+  color: var(--texto-suave);
+}
+
+.hoja-mas__item[aria-current="page"] .hoja-mas__icono {
+  background: var(--acento-suave);
+  color: var(--acento);
+}
+
+.hoja-mas__texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hoja-mas__etiqueta {
+  font-size: var(--texto-base);
+  font-weight: var(--peso-semi);
+}
+
+.hoja-mas__descripcion {
+  color: var(--texto-suave);
+  font-size: var(--texto-xs);
+}
+
+.hoja-mas__flecha {
+  width: 1rem;
+  height: 1rem;
+  color: var(--texto-tenue);
+}
+
+.hoja-mas__item[aria-current="page"] .hoja-mas__flecha {
+  color: var(--acento);
+}
+
+@media (max-width: 639.98px) {
+  .modal.hoja-mas {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: auto auto 0;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+  }
+
+  .modal.hoja-mas .modal__asa {
+    display: block;
+  }
+
+  .modal.hoja-mas .modal__cabecera {
+    padding: var(--esp-3) var(--esp-4) var(--esp-3) var(--esp-5);
+  }
+
+  .modal.hoja-mas .modal__cuerpo {
+    padding: var(--esp-3) var(--esp-4) calc(var(--esp-5) + env(safe-area-inset-bottom));
+  }
 }
 
 .cotizaciones-gasto {
@@ -558,4 +697,13 @@
 .aviso__cerrar:hover {
   color: var(--texto);
   background: var(--panel-hover);
+}
+
+@media (max-width: 959.98px) {
+  .avisos {
+    right: var(--esp-3);
+    bottom: calc(var(--alto-nav-inferior) + env(safe-area-inset-bottom) + var(--esp-3));
+    left: var(--esp-3);
+    width: auto;
+  }
 }
