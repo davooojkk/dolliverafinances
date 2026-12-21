@@ -1,7 +1,8 @@
 /**
  * Eventos de Ajustes: tema, monedas, categorías, plantillas, presupuestos base,
  * cotizaciones, backup/CSV y borrado total.
- * Delegación sobre `document`; solo leen el DOM y llaman acciones de app.js.
+ * Delegación sobre `document`; lee el DOM, gestiona foco/estado transitorio
+ * de controles y llama acciones de app.js.
  */
 
 import {

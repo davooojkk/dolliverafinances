@@ -1,7 +1,8 @@
 /**
  * Eventos de ingresos e inversión: modal de ingreso (recurrente/extra),
  * confirmación de borrado con Deshacer, panel de inversión del mes y regla global.
- * Delegación sobre `document`; solo leen el DOM y llaman acciones de app.js.
+ * Delegación sobre `document`; lee el DOM, gestiona foco/estado transitorio
+ * de controles y llama acciones de app.js.
  */
 
 import {
@@ -15,7 +16,6 @@ import {
   establecerTipoReglaMes,
   guardarIngreso,
   guardarReglaInversionGlobal,
-  obtenerEstado,
   pedirConfirmarBorradoIngreso,
 } from '../app.js';
 
@@ -100,24 +100,9 @@ function manejarEnvio(evento) {
   }
 }
 
-function alternarCotizacionesIngreso(selectMoneda) {
-  const conjunto = selectMoneda.closest('#form-ingreso')?.querySelector('#cotizaciones-ingreso');
-  if (!conjunto) return;
-
-  const opcion = selectMoneda.selectedOptions[0];
-  const monedaBase = obtenerEstado()?.datos.ajustes.monedaBase ?? '';
-  const esBase = opcion?.dataset.base === 'si' || selectMoneda.value === monedaBase;
-  conjunto.hidden = esBase;
-}
-
 function manejarCambio(evento) {
   const objetivo = evento.target;
   if (!objetivo) return;
-
-  if (objetivo.id === 'ingreso-moneda') {
-    alternarCotizacionesIngreso(objetivo);
-    return;
-  }
 
   if (objetivo.matches('[data-regla-mes-modo]')) {
     establecerTipoReglaMes(objetivo.value);
@@ -135,15 +120,6 @@ function manejarCambio(evento) {
   if (objetivo.matches('[data-invertido-mes]')) {
     actualizarInvertidoMes(objetivo.value);
     document.getElementById('invertido-mes')?.focus({ preventScroll: true });
-    return;
-  }
-
-  if (objetivo.id === 'regla-global-tipo') {
-    const unidad = document.getElementById('regla-global-unidad');
-    if (unidad) {
-      const monedaBase = obtenerEstado()?.datos.ajustes.monedaBase ?? '';
-      unidad.textContent = objetivo.value === 'fijo' ? `(${monedaBase})` : '(%)';
-    }
   }
 }
 

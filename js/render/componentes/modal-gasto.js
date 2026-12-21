@@ -102,7 +102,6 @@ function plantilla(estado, modal, gasto) {
   const titulo = esEdicion ? 'Editar gasto' : 'Nuevo gasto';
   const textoBoton = esEdicion ? 'Guardar cambios' : 'Agregar gasto';
   const fechaDefault = fechaEnMes(estado.ui.mes, new Date().getDate());
-  const monedaEsBase = monedaSeleccionada === monedaBase;
 
   return `
     <dialog class="modal" id="modal-gasto" aria-labelledby="modal-gasto-titulo">
@@ -189,7 +188,7 @@ function plantilla(estado, modal, gasto) {
             </div>
           </div>
 
-          <fieldset class="cotizaciones-gasto" id="cotizaciones-gasto"${monedaEsBase ? ' hidden' : ''}>
+          <fieldset class="cotizaciones-gasto" id="cotizaciones-gasto">
             <legend class="cotizaciones-gasto__titulo">Cotizaciones (1 USD =)</legend>
             <p class="cotizaciones-gasto__ayuda">
               Se guardan con este gasto. Si la moneda es la base no se usan.

@@ -1,7 +1,8 @@
 /**
  * Eventos de gastos fijos: modal de alta/edición, borrado con confirmación/Deshacer,
  * estado pagado/impago, fecha de pago y pendientes de meses anteriores.
- * Delegación sobre `document`; solo leen el DOM y llaman acciones de app.js.
+ * Delegación sobre `document`; lee el DOM, gestiona foco/estado transitorio
+ * de controles y llama acciones de app.js.
  */
 
 import {

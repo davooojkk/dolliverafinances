@@ -412,10 +412,6 @@
   min-width: 0;
 }
 
-.cotizaciones-gasto[hidden] {
-  display: none;
-}
-
 .cotizaciones-gasto__titulo {
   padding-inline: var(--esp-1);
   color: var(--texto);
@@ -432,6 +428,25 @@
   grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   gap: var(--esp-3);
   margin-top: var(--esp-1);
+}
+
+/* Cotizaciones: se ocultan cuando la moneda elegida es la base. */
+#form-gasto:has(#gasto-moneda option[data-base="si"]:checked) #cotizaciones-gasto,
+#form-ingreso:has(#ingreso-moneda option[data-base="si"]:checked) #cotizaciones-ingreso {
+  display: none;
+}
+
+/* Unidad de la regla global según el tipo elegido en el formulario. */
+#form-regla-global .unidad-regla--fijo {
+  display: none;
+}
+
+#form-regla-global:has(#regla-global-tipo option[value="fijo"]:checked) .unidad-regla--fijo {
+  display: inline;
+}
+
+#form-regla-global:has(#regla-global-tipo option[value="fijo"]:checked) .unidad-regla--porcentaje {
+  display: none;
 }
 
 @media (max-width: 560px) {

@@ -53,7 +53,6 @@ function plantilla(estado, modal, movimiento) {
   const monedaBase = ajustes.monedaBase;
   const monedaSeleccionada = movimiento?.moneda ?? monedaBase;
   const fechaDefault = fechaEnMes(estado.ui.mes, new Date().getDate());
-  const monedaEsBase = monedaSeleccionada === monedaBase;
 
   const monedas = ajustes.monedas.filter(
     (moneda) => moneda.activa || moneda.codigo === monedaSeleccionada,
@@ -170,7 +169,7 @@ function plantilla(estado, modal, movimiento) {
             </div>
           </div>
 
-          <fieldset class="cotizaciones-gasto" id="cotizaciones-ingreso"${monedaEsBase ? ' hidden' : ''}>
+          <fieldset class="cotizaciones-gasto" id="cotizaciones-ingreso">
             <legend class="cotizaciones-gasto__titulo">Cotizaciones (1 USD =)</legend>
             <p class="cotizaciones-gasto__ayuda">
               Se guardan con este ingreso. Si la moneda es la base no se usan.

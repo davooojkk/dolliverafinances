@@ -1,7 +1,8 @@
 /**
  * Eventos de gastos y presupuestos: modal de alta/edición, filtros, orden,
  * presupuesto por categoría, borrado con confirmación/Deshacer e impresión.
- * Delegación sobre `document`; solo leen el DOM y llaman acciones de app.js.
+ * Delegación sobre `document`; lee el DOM, gestiona foco/estado transitorio
+ * de controles y llama acciones de app.js.
  */
 
 import {
@@ -16,7 +17,6 @@ import {
   confirmarEliminarMes,
   deshacerEliminar,
   guardarGasto,
-  obtenerEstado,
   pedirConfirmarBorrado,
 } from '../app.js';
 
@@ -86,24 +86,9 @@ function manejarEnvio(evento) {
   }
 }
 
-function alternarCotizaciones(selectMoneda) {
-  const conjunto = selectMoneda.closest('#form-gasto')?.querySelector('#cotizaciones-gasto');
-  if (!conjunto) return;
-
-  const opcion = selectMoneda.selectedOptions[0];
-  const monedaBase = obtenerEstado()?.datos.ajustes.monedaBase ?? '';
-  const esBase = opcion?.dataset.base === 'si' || selectMoneda.value === monedaBase;
-  conjunto.hidden = esBase;
-}
-
 function manejarCambio(evento) {
   const objetivo = evento.target;
   if (!objetivo) return;
-
-  if (objetivo.id === 'gasto-moneda') {
-    alternarCotizaciones(objetivo);
-    return;
-  }
 
   const filtro = objetivo.closest?.('select[data-filtro]');
   if (filtro) {

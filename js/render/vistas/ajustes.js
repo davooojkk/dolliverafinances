@@ -366,7 +366,7 @@ function seccionReglaGlobal(ajustes) {
         </select>
       </div>
       <div class="campo campo--compacto">
-        <label class="campo__etiqueta" for="regla-global-valor">Valor <span id="regla-global-unidad">(${esFijo ? monedaBase : '%'})</span></label>
+        <label class="campo__etiqueta" for="regla-global-valor">Valor <span id="regla-global-unidad">(<span class="unidad-regla unidad-regla--fijo">${monedaBase}</span><span class="unidad-regla unidad-regla--porcentaje">%</span>)</span></label>
         <input
           class="entrada entrada--monto"
           id="regla-global-valor"

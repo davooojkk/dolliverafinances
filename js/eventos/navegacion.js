@@ -1,6 +1,7 @@
 /**
  * Eventos de navegación: cambio de vista, selector de mes, Historial y avisos.
- * Delegación sobre `document`; solo leen datos y llaman acciones de app.js.
+ * Delegación sobre `document`; lee el DOM, gestiona foco/estado transitorio
+ * de controles y llama acciones de app.js.
  */
 
 import {
