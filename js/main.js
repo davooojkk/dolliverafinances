@@ -1,20 +1,12 @@
-import { obtenerGastos } from "./modules/gastos/gastos.js";
+/**
+ * Arranque de dollivera: suscribe el render al estado e inicializa acciones y eventos.
+ */
 
-import { renderGastos } from "./modules/render.js";
+import { iniciarApp, iniciarCotizacionesAutomaticas, suscribir } from './app.js';
+import { iniciarEventos } from './eventos/index.js';
+import { render } from './render/index.js';
 
-import { initSubmitFormulario } from "./modules/formulario/formEvents.js";
-import { initSubmitEdicion, initEventosGastos } from "./modules/gastos/gastosEvents.js";
-import { actualizarTotalMonedas, initEventosDashboard, initFiltroPeriodo } from "./modules/dashboard/dashboardEvents.js";
-import { iniciarCotizaciones } from "./modules/dashboard/cotizaciones.js";
-import { actualizarGrafico, renderCotizaciones } from "./modules/dashboard/renderDashboards.js";
-import { initVistas } from "./modules/animaciones/navegacion.js";
-
-initVistas();
-initEventosGastos();
-initSubmitFormulario();
-initSubmitEdicion();
-initEventosDashboard();
-renderGastos(obtenerGastos());
-const periodoFunction = initFiltroPeriodo();
-await iniciarCotizaciones(actualizarGrafico, renderCotizaciones, periodoFunction);
-actualizarTotalMonedas();
+suscribir(render);
+iniciarEventos();
+iniciarApp();
+iniciarCotizacionesAutomaticas();

@@ -1,0 +1,117 @@
+/*
+ * Impresión: muestra el resumen imprimible del mes y oculta la interfaz.
+ * Sin librerías; todo con @media print.
+ */
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .cabecera,
+  .avisos,
+  .saltar-contenido,
+  .modal,
+  .vista--pantalla {
+    display: none !important;
+  }
+
+  .contenido {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .imprimible {
+    display: block !important;
+    color: #000000;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  .imprimible__cabecera {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid #000000;
+  }
+
+  .imprimible__marca {
+    margin-bottom: 0.25rem;
+    font-size: 8pt;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .imprimible__titulo {
+    font-size: 18pt;
+  }
+
+  .imprimible__moneda {
+    font-size: 9pt;
+    white-space: nowrap;
+  }
+
+  .imprimible__subtitulo {
+    margin: 1.1rem 0 0.45rem;
+    font-size: 11.5pt;
+    break-after: avoid;
+  }
+
+  .tabla-imprimible {
+    width: 100%;
+    margin-bottom: 0.75rem;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+
+  .tabla-imprimible th,
+  .tabla-imprimible td {
+    padding: 0.3rem 0.5rem;
+    border: 1px solid #8a8a8a;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .tabla-imprimible thead th {
+    background: #eeeeee !important;
+    font-size: 8pt;
+    text-transform: uppercase;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .tabla-imprimible .tabla__num {
+    text-align: right;
+    white-space: nowrap;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  .tabla-imprimible .fila--excedida {
+    background: #eeeeee !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .imprimible__total th,
+  .imprimible__total td {
+    border-top: 2px solid #000000;
+    font-weight: 700;
+  }
+
+  .tabla-imprimible tr {
+    break-inside: avoid;
+  }
+}
