@@ -116,37 +116,24 @@ export function paraGastar(mes, ajustes) {
 
 /**
  * Todos los indicadores del mes en un solo objeto.
+ * Compone los helpers de arriba sin repetir fórmulas.
  * @param {object|null} mes Mes normalizado o `null` si todavía no existe.
  * @param {object} ajustes Ajustes vigentes.
  */
 export function indicadoresMes(mes, ajustes) {
-  const ingresosRecurrentes = totalIngresosRecurrentes(mes, ajustes);
-  const ingresosExtra = totalIngresosExtra(mes, ajustes);
-  const ingresos = ingresosRecurrentes + ingresosExtra;
-  const gastosFijos = totalGastosFijos(mes);
-  const gastosVariables = totalGastosVariables(mes, ajustes);
-  const gasto = gastosFijos + gastosVariables;
-  const base = ingresosRecurrentes;
-  const regla = reglaInversionVigente(mes, ajustes);
-  const montoInvertido = invertido(mes);
-
-  const montoDeberia = esReglaInversionValida(regla)
-    ? (regla.tipo === 'fijo' ? Math.round(regla.valor) : Math.round((base * regla.valor) / 100))
-    : 0;
-
   return {
-    ingresos,
-    ingresosRecurrentes,
-    ingresosExtra,
-    gastosFijos,
-    gastosVariables,
-    gastoTotal: gasto,
-    sobrante: ingresos - gasto,
-    baseInversion: base,
-    reglaInversion: regla,
-    deberiaInvertir: montoDeberia,
-    invertido: montoInvertido,
-    diferenciaInversion: montoInvertido - montoDeberia,
-    paraGastar: ingresos - gasto - montoInvertido,
+    ingresos: totalIngresos(mes, ajustes),
+    ingresosRecurrentes: totalIngresosRecurrentes(mes, ajustes),
+    ingresosExtra: totalIngresosExtra(mes, ajustes),
+    gastosFijos: totalGastosFijos(mes),
+    gastosVariables: totalGastosVariables(mes, ajustes),
+    gastoTotal: gastoTotal(mes, ajustes),
+    sobrante: sobrante(mes, ajustes),
+    baseInversion: baseInversion(mes, ajustes),
+    reglaInversion: reglaInversionVigente(mes, ajustes),
+    deberiaInvertir: deberiaInvertir(mes, ajustes),
+    invertido: invertido(mes),
+    diferenciaInversion: diferenciaInversion(mes, ajustes),
+    paraGastar: paraGastar(mes, ajustes),
   };
 }
