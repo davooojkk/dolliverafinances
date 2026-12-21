@@ -17,6 +17,7 @@
 }
 
 html {
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -31,6 +32,10 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color var(--transicion-lenta), color var(--transicion-lenta);
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
 }
 
 h1,
@@ -88,14 +93,13 @@ ol {
 }
 
 :focus-visible {
-  outline: 2px solid var(--acento);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
-  border-radius: var(--radio-sm);
 }
 
 ::selection {
-  background: var(--acento-relleno);
-  color: var(--acento-contraste);
+  background: var(--seleccion-fondo);
+  color: var(--peligro-contraste);
 }
 
 /* Cifras: monoespaciadas y tabulares para que las columnas no bailen */

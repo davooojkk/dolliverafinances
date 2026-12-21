@@ -6,32 +6,58 @@
 html[data-tema="claro"] {
   color-scheme: light;
 
-  --fondo: #f6f4ef;
+  /* Superficies */
+  --fondo: #f7f5f0;
   --fondo-elevado: #efece5;
   --panel: #ffffff;
   --panel-hover: #faf8f4;
-  --texto: #12181b;
-  --texto-suave: #47534f;
-  --texto-tenue: #5c6b66;
-  --borde: #d8d5cd;
-  --borde-fuerte: #bdb8ac;
+  --panel-alto: #ffffff;
 
+  /* Texto y bordes */
+  --texto: #131a1f;
+  --texto-suave: #495652;
+  --texto-tenue: #586762;
+  --borde: #dcd8cf;
+  --borde-fuerte: #c2bdb2;
+  --borde-control: #78847e;
+
+  /* Marca y acciones */
   --acento: #c92a2f;
-  --acento-relleno: #c92a2f;
-  --acento-relleno-hover: #a82126;
-  --acento-contraste: #ffffff;
   --acento-suave: rgb(201 42 47 / 0.1);
+  --accion-fondo: #131a1f;
+  --accion-texto: #ffffff;
+  --accion-hover: #26323a;
 
-  --positivo: #1f7a52;
-  --positivo-suave: rgb(31 122 82 / 0.1);
+  /* Semántica */
+  --positivo: #1c754e;
+  --positivo-suave: rgb(28 117 78 / 0.1);
+  --peligro: #b3262b;
   --negativo: #b3262b;
-  --negativo-relleno: #b3262b;
-  --negativo-contraste: #ffffff;
+  --peligro-suave: rgb(179 38 43 / 0.1);
   --negativo-suave: rgb(179 38 43 / 0.1);
+  --peligro-relleno: #b3262b;
+  --peligro-contraste: #ffffff;
   --aviso: #8a5a00;
   --aviso-suave: rgb(138 90 0 / 0.12);
+  --foco: var(--acento);
+  --seleccion-fondo: #c92a2f;
 
-  --sombra-1: 0 1px 2px rgb(18 24 27 / 0.08);
-  --sombra-2: 0 16px 40px rgb(18 24 27 / 0.12);
+  /* Alias de compatibilidad con componentes anteriores al rediseño */
+  --acento-relleno: var(--peligro-relleno);
+  --acento-relleno-hover: #a82126;
+  --acento-contraste: var(--peligro-contraste);
+  --negativo-relleno: var(--peligro-relleno);
+  --negativo-contraste: var(--peligro-contraste);
+
+  /* Gráfico */
+  --grafico-presupuesto: var(--texto-tenue);
+  --grafico-gastado-ok: var(--positivo);
+  --grafico-excedido: var(--peligro);
+  --grafico-grilla: var(--borde);
+
+  /* Sombras y elevación */
+  --sombra-1: 0 1px 2px rgb(18 24 27 / 0.06);
+  --sombra-2: 0 24px 60px rgb(18 24 27 / 0.14);
+  --brillo-superior: inset 0 1px 0 rgb(255 255 255 / 0);
   --sombra-foco: 0 0 0 3px rgb(201 42 47 / 0.25);
 }

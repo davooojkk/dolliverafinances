@@ -7,31 +7,54 @@
 :root {
   color-scheme: dark;
 
-  /* Paleta */
-  --fondo: #0b0f12;
-  --fondo-elevado: #0f1519;
-  --panel: #131a1f;
-  --panel-hover: #182128;
-  --texto: #eef2f1;
-  --texto-suave: #9fb0ac;
-  --texto-tenue: #849591;
-  --borde: #263037;
-  --borde-fuerte: #34424c;
+  /* Superficies */
+  --fondo: #0a0e11;
+  --fondo-elevado: #0e1418;
+  --panel: #12191e;
+  --panel-hover: #182127;
+  --panel-alto: #1c262e;
 
+  /* Texto y bordes */
+  --texto: #f1f4f3;
+  --texto-suave: #a8b5b2;
+  --texto-tenue: #8b9a97;
+  --borde: #223038;
+  --borde-fuerte: #32424d;
+  --borde-control: #627580;
+
+  /* Marca y acciones */
   --acento: #f25a5f;
-  --acento-relleno: #c7363b;
-  --acento-relleno-hover: #ad2c31;
-  --acento-contraste: #ffffff;
   --acento-suave: rgb(242 90 95 / 0.14);
+  --accion-fondo: #f1f4f3;
+  --accion-texto: #0a0e11;
+  --accion-hover: #ffffff;
 
-  --positivo: #3fb47f;
-  --positivo-suave: rgb(63 180 127 / 0.14);
-  --negativo: #ef6b70;
-  --negativo-relleno: #ef6b70;
-  --negativo-contraste: #12181b;
-  --negativo-suave: rgb(239 107 112 / 0.14);
-  --aviso: #e0a13a;
-  --aviso-suave: rgb(224 161 58 / 0.14);
+  /* Semántica */
+  --positivo: #46c08a;
+  --positivo-suave: rgb(70 192 138 / 0.13);
+  --peligro: #ff7b7f;
+  --negativo: #ff7b7f;
+  --peligro-suave: rgb(255 123 127 / 0.13);
+  --negativo-suave: rgb(255 123 127 / 0.13);
+  --peligro-relleno: #c7363b;
+  --peligro-contraste: #ffffff;
+  --aviso: #e7b34d;
+  --aviso-suave: rgb(231 179 77 / 0.13);
+  --foco: var(--acento);
+  --seleccion-fondo: #c7363b;
+
+  /* Alias de compatibilidad con componentes anteriores al rediseño */
+  --acento-relleno: var(--peligro-relleno);
+  --acento-relleno-hover: #ad2c31;
+  --acento-contraste: var(--peligro-contraste);
+  --negativo-relleno: var(--peligro-relleno);
+  --negativo-contraste: var(--peligro-contraste);
+
+  /* Gráfico */
+  --grafico-presupuesto: var(--texto-tenue);
+  --grafico-gastado-ok: var(--positivo);
+  --grafico-excedido: var(--peligro);
+  --grafico-grilla: var(--borde);
 
   /* Tipografía */
   --fuente-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -43,7 +66,8 @@
   --texto-base: 0.9375rem;
   --texto-md: 1.0625rem;
   --texto-lg: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
-  --texto-xl: clamp(1.6rem, 1.35rem + 1vw, 2.1rem);
+  --texto-xl: clamp(1.6rem, 1.35rem + 1vw, 2rem);
+  --texto-hero: clamp(2.25rem, 1.6rem + 2.8vw, 3.5rem);
 
   --peso-normal: 400;
   --peso-medio: 500;
@@ -62,21 +86,31 @@
   --esp-8: 4rem;
 
   /* Radios */
-  --radio-sm: 6px;
-  --radio-md: 10px;
-  --radio-lg: 16px;
+  --radio-sm: 8px;
+  --radio-md: 12px;
+  --radio-lg: 18px;
   --radio-full: 999px;
 
-  /* Sombras */
+  /* Sombras y elevación */
   --sombra-1: 0 1px 2px rgb(0 0 0 / 0.35);
-  --sombra-2: 0 16px 40px rgb(0 0 0 / 0.45);
-  --sombra-foco: 0 0 0 3px rgb(242 90 95 / 0.35);
+  --sombra-2: 0 24px 60px rgb(0 0 0 / 0.55);
+  --brillo-superior: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --sombra-foco: 0 0 0 3px rgb(242 90 95 / 0.25);
 
   /* Layout */
+  --ancho-sidebar: 15.5rem;
+  --ancho-contenido: 1180px;
   --ancho-max: 1180px;
-  --alto-cabecera: 64px;
+  --alto-barra-superior: 56px;
+  --alto-nav-inferior: 64px;
+
+  /* Breakpoints de documentación (las media queries usan los mismos px) */
+  --bp-sm: 640px;
+  --bp-md: 768px;
+  --bp-lg: 960px;
+  --bp-xl: 1200px;
 
   /* Movimiento */
   --transicion: 160ms ease;
-  --transicion-lenta: 260ms ease;
+  --transicion-lenta: 240ms ease;
 }
