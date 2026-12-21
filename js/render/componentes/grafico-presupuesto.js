@@ -36,10 +36,13 @@ export function montarGraficoPresupuesto(canvas, filas, monedaBase) {
   destruirGraficoPresupuesto();
 
   const texto = variableCss('--texto-suave', '#9fb0ac');
-  const borde = variableCss('--borde', '#263037');
-  const colorPresupuesto = variableCss('--texto-tenue', '#849591');
-  const colorGastadoOk = variableCss('--positivo', '#3fb47f');
-  const colorGastadoExcedido = variableCss('--negativo', '#ef6b70');
+  const textoFuerte = variableCss('--texto', '#f1f4f3');
+  const borde = variableCss('--grafico-grilla', '#263037');
+  const bordeFuerte = variableCss('--borde-fuerte', '#32424d');
+  const panelAlto = variableCss('--panel-alto', '#1c262e');
+  const colorPresupuesto = variableCss('--grafico-presupuesto', '#849591');
+  const colorGastadoOk = variableCss('--grafico-gastado-ok', '#3fb47f');
+  const colorGastadoExcedido = variableCss('--grafico-excedido', '#ef6b70');
   const fuente = variableCss('--fuente-ui', 'sans-serif');
   const compacto = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -52,8 +55,8 @@ export function montarGraficoPresupuesto(canvas, filas, monedaBase) {
           label: 'Presupuesto',
           data: conDatos.map((fila) => fila.presupuesto),
           backgroundColor: colorPresupuesto,
-          borderRadius: 4,
-          maxBarThickness: 38,
+          borderRadius: 6,
+          maxBarThickness: 28,
         },
         {
           label: 'Gastado',
@@ -61,8 +64,8 @@ export function montarGraficoPresupuesto(canvas, filas, monedaBase) {
           backgroundColor: conDatos.map((fila) => (
             fila.excedida ? colorGastadoExcedido : colorGastadoOk
           )),
-          borderRadius: 4,
-          maxBarThickness: 38,
+          borderRadius: 6,
+          maxBarThickness: 28,
         },
       ],
     },
@@ -85,6 +88,11 @@ export function montarGraficoPresupuesto(canvas, filas, monedaBase) {
           },
         },
         tooltip: {
+          backgroundColor: panelAlto,
+          titleColor: textoFuerte,
+          bodyColor: texto,
+          borderColor: bordeFuerte,
+          borderWidth: 1,
           callbacks: {
             label: (contexto) => `${contexto.dataset.label}: ${formatearMonto(Math.round(contexto.parsed.y), monedaBase)}`,
           },

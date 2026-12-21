@@ -153,7 +153,7 @@
   }
 
   .selector-mes .selector-cabecera__campo {
-    width: 8.5rem;
+    width: 10.5rem;
   }
 
   .selector-anio .selector-cabecera__campo {
@@ -224,7 +224,7 @@
   color: var(--acento);
 }
 
-/* Vista Mes: indicadores, gráfico y presupuesto */
+/* Indicadores compartidos por Ingresos y Fijos */
 .indicadores {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
@@ -270,58 +270,314 @@
   max-width: none;
 }
 
-.mes-paneles {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--esp-4);
+/* Vista Mes: héroe, flujo, inversión, presupuesto y gráfico */
+.vista--mes .panel__titulo {
+  margin-bottom: 0;
+  color: var(--texto);
+  font-size: var(--texto-md);
+  font-weight: var(--peso-semi);
+  letter-spacing: -0.01em;
+  text-transform: none;
 }
 
-@media (min-width: 1020px) {
-  .mes-paneles {
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+.mes-analisis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-5);
+}
+
+@media (min-width: 1200px) {
+  .mes-analisis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
 }
 
-.panel-grafico,
-.panel-tabla {
+.heroe-mes {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--esp-2);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background-color: var(--panel-alto);
+  background-image: radial-gradient(
+    circle at 100% 0%,
+    color-mix(in srgb, var(--acento) 8%, transparent),
+    transparent 55%
+  );
+}
+
+.heroe-mes__etiqueta {
+  color: var(--texto-suave);
+  font-size: var(--texto-2xs);
+  font-weight: var(--peso-semi);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heroe-mes__linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+
+.heroe-mes__valor {
+  color: var(--texto);
+  font-size: var(--texto-hero);
+  font-weight: var(--peso-semi);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.heroe-mes__valor--negativo {
+  color: var(--peligro);
+}
+
+.heroe-mes__chip {
+  margin-left: 0;
+}
+
+.heroe-mes__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-1) var(--esp-3);
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.heroe-mes__pie .cifra {
+  color: var(--texto);
+}
+
+.heroe-mes__separador {
+  color: var(--texto-tenue);
+}
+
+.panel-flujo {
+  display: grid;
+  align-content: start;
+  gap: var(--esp-4);
+  padding: var(--esp-5);
+}
+
+.flujo {
+  display: grid;
+  gap: 0;
+}
+
+.flujo__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--esp-3);
+  padding: var(--esp-2) 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.flujo__fila:last-child {
+  border-bottom: 0;
+}
+
+.flujo__etiqueta {
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.flujo__detalle {
+  display: block;
+  margin-top: 2px;
+  color: var(--texto-tenue);
+  font-size: var(--texto-2xs);
+  font-weight: var(--peso-normal);
+}
+
+.flujo__valor {
+  color: var(--texto);
+  font-size: var(--texto-sm);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.flujo__valor--positivo {
+  color: var(--positivo);
+}
+
+.flujo__valor--negativo {
+  color: var(--negativo);
+}
+
+.flujo__fila--resultado {
+  margin-top: var(--esp-2);
+  padding: var(--esp-2) var(--esp-3);
+  border-top: 1px solid var(--borde-fuerte);
+  border-bottom: 0;
+  border-radius: var(--radio-sm);
+  background: var(--fondo-elevado);
+  font-weight: var(--peso-semi);
+}
+
+.flujo__fila--resultado .flujo__etiqueta {
+  color: var(--texto);
+}
+
+.flujo__fila--final .flujo__etiqueta,
+.flujo__fila--final .flujo__valor {
+  font-weight: var(--peso-semi);
+}
+
+.panel-inversion {
+  display: grid;
+  align-content: start;
+  gap: var(--esp-4);
+  padding: var(--esp-5);
+}
+
+.inversion-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-3);
+}
+
+.inversion-dato {
+  display: grid;
+  align-content: start;
+  gap: var(--esp-1);
+  min-width: 0;
+  padding: var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background: var(--fondo-elevado);
+}
+
+.inversion-dato__etiqueta {
+  color: var(--texto-suave);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-medio);
+}
+
+.inversion-dato__valor {
+  color: var(--texto);
+  font-size: var(--texto-md);
+  font-weight: var(--peso-semi);
+  overflow-wrap: anywhere;
+}
+
+.inversion-dato__valor.texto-negativo {
+  color: var(--negativo);
+}
+
+.inversion-dato__valor.texto-positivo {
+  color: var(--positivo);
+}
+
+.inversion-dato__detalle {
+  color: var(--texto-tenue);
+  font-size: var(--texto-2xs);
+  line-height: 1.4;
+}
+
+.inversion-separador {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--borde);
+}
+
+.inversion-nota {
+  color: var(--texto-tenue);
+  font-size: var(--texto-xs);
+}
+
+.inversion-nota strong {
+  color: var(--texto-suave);
+  font-weight: var(--peso-semi);
+}
+
+.panel-tabla,
+.panel-grafico {
+  display: grid;
   align-content: start;
   gap: var(--esp-4);
   min-width: 0;
   padding: var(--esp-5);
 }
 
-.panel-grafico .panel__titulo,
-.panel-tabla .panel__titulo {
-  margin-bottom: 0;
+.panel-tabla__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-3);
 }
 
-.panel-tabla .tabla-envoltura {
-  margin-inline: calc(-1 * var(--esp-2));
+.panel-tabla__ayuda {
+  color: var(--texto-tenue);
+  font-size: var(--texto-xs);
 }
 
-.panel-tabla .tabla th,
-.panel-tabla .tabla td {
-  padding: var(--esp-2) var(--esp-3);
+.tabla--presupuesto .fila--excedida th:first-child {
+  box-shadow: inset 3px 0 0 var(--peligro);
 }
 
-.panel-tabla .tabla thead th {
-  white-space: normal;
+.entrada--presupuesto {
+  width: 8rem;
+  max-width: 100%;
+  min-height: 2.125rem;
+  padding: var(--esp-1) var(--esp-2);
+  border: 1px solid transparent;
+  border-bottom: 1px dashed var(--borde-control);
+  border-radius: var(--radio-sm);
+  background: transparent;
+  font-family: var(--fuente-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.entrada--presupuesto:hover {
+  border-bottom-color: var(--borde-control);
+  background: var(--panel-hover);
+}
+
+.entrada--presupuesto:focus-visible {
+  border: 1px solid var(--acento);
+  border-bottom-style: solid;
+  background: var(--fondo-elevado);
+}
+
+.presupuesto-celda {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+}
+
+.presupuesto-celda__moneda {
+  display: none;
+  color: var(--texto-tenue);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-semi);
 }
 
 .grafico-presupuesto {
   position: relative;
   width: 100%;
   min-width: 0;
-  height: 300px;
+  height: 280px;
 }
 
 .grafico-vacio {
-  padding: var(--esp-5) 0;
+  display: grid;
+  place-items: center;
+  min-height: 10rem;
+  padding: var(--esp-5);
+  border: 1px dashed var(--borde-control);
+  border-radius: var(--radio-md);
+  background: var(--fondo-elevado);
   color: var(--texto-suave);
   font-size: var(--texto-sm);
+  text-align: center;
 }
 
 .nota-alerta {
@@ -330,6 +586,129 @@
   gap: var(--esp-2);
   color: var(--negativo);
   font-size: var(--texto-xs);
+}
+
+.nota-alerta .icono {
+  color: var(--negativo);
+}
+
+.pie-mes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-top: var(--esp-2);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--borde);
+}
+
+.pie-mes__texto {
+  color: var(--texto-tenue);
+  font-size: var(--texto-xs);
+}
+
+.pie-mes__boton {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 767.98px) {
+  .panel-flujo,
+  .panel-inversion,
+  .panel-tabla,
+  .panel-grafico {
+    padding: var(--esp-4);
+  }
+
+  .grafico-presupuesto {
+    height: 220px;
+  }
+
+  .tabla--presupuesto tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "categoria categoria"
+      "presupuesto presupuesto"
+      "gastado diferencia";
+    margin-bottom: var(--esp-2);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-md);
+    background: var(--fondo-elevado);
+  }
+
+  .tabla--presupuesto tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .tabla--presupuesto tbody tr.fila--excedida {
+    background: var(--peligro-suave);
+    box-shadow: inset 3px 0 0 var(--peligro);
+  }
+
+  .tabla--presupuesto .presupuesto-categoria {
+    grid-area: categoria;
+  }
+
+  .tabla--presupuesto .presupuesto-presupuesto {
+    grid-area: presupuesto;
+  }
+
+  .tabla--presupuesto .presupuesto-gastado {
+    grid-area: gastado;
+  }
+
+  .tabla--presupuesto .presupuesto-diferencia {
+    grid-area: diferencia;
+  }
+
+  .tabla--presupuesto .presupuesto-celda {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .tabla--presupuesto .presupuesto-celda .entrada--presupuesto {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    text-align: right;
+  }
+
+  .tabla--presupuesto .presupuesto-celda__moneda {
+    display: inline;
+  }
+
+  .tabla--presupuesto tfoot tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tabla--presupuesto tfoot th {
+    grid-column: 1 / -1;
+  }
+
+  .tabla--presupuesto tfoot td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--esp-3);
+  }
+
+  .tabla--presupuesto tfoot td[data-etiqueta]::before {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .inversion-datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pie-mes {
+    align-items: stretch;
+  }
+
+  .pie-mes__boton {
+    width: 100%;
+  }
 }
 
 /* Vista Gastos: filtros y resumen */
@@ -434,32 +813,18 @@
   margin-inline: calc(-1 * var(--esp-2));
 }
 
-/* Panel de inversión del mes y regla global */
-.panel-inversion {
-  display: grid;
-  gap: var(--esp-4);
-  padding: var(--esp-5);
-}
-
+/* Controles de la regla de inversión del mes */
 .inversion-controles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--esp-3);
   align-items: end;
 }
 
-.inversion-resumen {
-  color: var(--texto-suave);
-  font-size: var(--texto-sm);
-  max-width: none;
-}
-
-.inversion-resumen .cifra {
-  color: var(--texto);
-}
-
-.inversion-resumen .texto-negativo {
-  color: var(--negativo);
+@media (max-width: 767.98px) {
+  .inversion-controles {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .form-regla {

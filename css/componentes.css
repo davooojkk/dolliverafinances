@@ -314,6 +314,75 @@
   color: var(--negativo);
 }
 
+.texto-positivo {
+  color: var(--positivo);
+}
+
+/* Tabla responsiva: misma tabla nativa apilada como tarjetas en móvil */
+@media (max-width: 767.98px) {
+  .tabla--responsiva,
+  .tabla--responsiva tbody,
+  .tabla--responsiva tfoot {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla--responsiva thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .tabla--responsiva tr {
+    display: grid;
+    gap: var(--esp-2) var(--esp-3);
+    padding: var(--esp-4);
+    border-bottom: 1px solid var(--borde);
+  }
+
+  .tabla--responsiva tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tabla--responsiva th,
+  .tabla--responsiva td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .tabla--responsiva .tabla__num {
+    white-space: normal;
+  }
+
+  .tabla--responsiva td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--texto-tenue);
+    font-family: var(--fuente-ui);
+    font-size: var(--texto-2xs);
+    font-weight: var(--peso-semi);
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .tabla--responsiva tfoot tr {
+    border-top: 1px solid var(--borde-fuerte);
+    border-bottom: 0;
+    background: var(--fondo-elevado);
+  }
+}
+
 .acciones-fila {
   display: inline-flex;
   gap: var(--esp-2);
@@ -606,6 +675,12 @@
   border: 1px solid var(--borde);
   border-radius: var(--radio-lg);
   box-shadow: var(--sombra-1);
+}
+
+.tarjeta--elevada {
+  background: var(--panel-alto);
+  border-color: var(--borde-fuerte);
+  box-shadow: var(--sombra-2), var(--brillo-superior);
 }
 
 /* Estado vacío */

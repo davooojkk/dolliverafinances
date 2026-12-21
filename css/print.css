@@ -85,6 +85,15 @@
     font-size: 9pt;
   }
 
+  .tabla-imprimible--resumen {
+    width: auto;
+    min-width: 55%;
+  }
+
+  .tabla-imprimible thead {
+    display: table-header-group;
+  }
+
   .tabla-imprimible th,
   .tabla-imprimible td {
     padding: 0.3rem 0.5rem;

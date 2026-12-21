@@ -1,17 +1,32 @@
 /**
- * Panel de inversión del mes: regla global, override por mes e invertido manual.
- * Se muestra en la vista Mes cuando el mes tiene datos.
+ * Panel de inversión del mes: datos en grilla 2×2, regla global, override
+ * por mes e invertido manual. Se muestra en la vista Mes cuando hay datos.
  */
 
 import { montoParaInput } from '../../util/montos.js';
 import { escaparHtml } from '../escapar.js';
 import { formatearMonto, formatearTasa } from '../formato.js';
 
+/** Monto con signo menos real para que la diferencia no dependa del color. */
+function montoConSigno(valor, moneda) {
+  if (valor < 0) return `−${formatearMonto(Math.abs(valor), moneda)}`;
+  return formatearMonto(valor, moneda);
+}
+
 function textoRegla(regla, monedaBase) {
   if (regla?.tipo === 'porcentaje') {
     return `${formatearTasa(regla.valor)} % de los ingresos recurrentes`;
   }
   return `${formatearMonto(regla?.valor ?? 0, monedaBase)} por mes`;
+}
+
+function datoInversion({ etiqueta, valor, moneda, detalle = '', claseValor = '' }) {
+  return `
+    <div class="inversion-dato">
+      <dt class="inversion-dato__etiqueta">${escaparHtml(etiqueta)}</dt>
+      <dd class="inversion-dato__valor cifra${claseValor ? ` ${claseValor}` : ''}">${montoConSigno(valor, moneda)}</dd>
+      ${detalle ? `<dd class="inversion-dato__detalle">${detalle}</dd>` : ''}
+    </div>`;
 }
 
 export function renderPanelInversion(estado) {
@@ -46,18 +61,46 @@ export function renderPanelInversion(estado) {
 
   const opcion = (valor, etiqueta) => `<option value="${valor}"${modo === valor ? ' selected' : ''}>${escaparHtml(etiqueta)}</option>`;
 
-  const claseDiferencia = indicadores.diferenciaInversion < 0 ? 'texto-negativo' : '';
+  const claseDiferencia = indicadores.diferenciaInversion > 0
+    ? 'texto-positivo'
+    : indicadores.diferenciaInversion < 0
+      ? 'texto-negativo'
+      : '';
+
+  const datos = [
+    datoInversion({
+      etiqueta: 'Base de inversión',
+      valor: indicadores.baseInversion,
+      moneda,
+      detalle: 'Ingresos recurrentes',
+    }),
+    datoInversion({
+      etiqueta: 'Deberíamos invertir',
+      valor: indicadores.deberiaInvertir,
+      moneda,
+      detalle: escaparHtml(textoRegla(indicadores.reglaInversion, moneda)),
+    }),
+    datoInversion({
+      etiqueta: 'Invertido',
+      valor: indicadores.invertido,
+      moneda,
+    }),
+    datoInversion({
+      etiqueta: 'Diferencia',
+      valor: indicadores.diferenciaInversion,
+      moneda,
+      detalle: 'Invertido − debería',
+      claseValor: claseDiferencia,
+    }),
+  ].join('');
 
   return `
     <section class="tarjeta panel-inversion" aria-labelledby="titulo-inversion">
-      <div>
-        <h2 class="panel__titulo" id="titulo-inversion">Inversión del mes</h2>
-        <p class="panel__detalle">
-          Base de inversión (ingresos recurrentes):
-          <strong class="cifra">${formatearMonto(indicadores.baseInversion, moneda)}</strong>
-          · Regla global: ${escaparHtml(textoRegla(reglaGlobal, moneda))}
-        </p>
-      </div>
+      <h2 class="panel__titulo" id="titulo-inversion">Inversión del mes</h2>
+
+      <dl class="inversion-datos">${datos}</dl>
+
+      <hr class="inversion-separador" />
 
       <div class="inversion-controles">
         <div class="campo campo--compacto">
@@ -99,10 +142,6 @@ export function renderPanelInversion(estado) {
         </div>
       </div>
 
-      <p class="inversion-resumen">
-        Deberíamos invertir: <strong class="cifra">${formatearMonto(indicadores.deberiaInvertir, moneda)}</strong>
-        · Diferencia: <strong class="cifra ${claseDiferencia}">${formatearMonto(indicadores.diferenciaInversion, moneda)}</strong>
-        · Para gastar: <strong class="cifra">${formatearMonto(indicadores.paraGastar, moneda)}</strong>
-      </p>
+      <p class="inversion-nota">Regla global vigente: <strong>${escaparHtml(textoRegla(reglaGlobal, moneda))}</strong>. Cada mes puede usar su propia regla.</p>
     </section>`;
 }
